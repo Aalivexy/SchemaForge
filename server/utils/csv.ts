@@ -13,12 +13,19 @@ export interface ImportedUserRow {
   password: string
 }
 
-export function parseUserCsv(input: string, adminId: string) {
+export function parseUserCsv(input: string, adminId: string, maxRows: number) {
   const rows = parse(input, {
     columns: true,
     skip_empty_lines: true,
     trim: true
   }) as Array<Record<string, string>>
+
+  if (rows.length > maxRows) {
+    throw createError({
+      statusCode: 400,
+      message: `CSV 最多允许 ${maxRows} 行`
+    })
+  }
 
   const seen = new Set<string>()
 

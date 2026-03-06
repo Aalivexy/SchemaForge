@@ -4,22 +4,26 @@ import { z } from 'zod'
 const envSchema = z.object({
   APP_PORT: z.coerce.number().int().positive().default(3000),
   APP_URL: z.string().url().default('http://localhost:3000'),
-  APP_SECRET: z.string().min(16).default('schemaforge-dev-secret'),
+  APP_SECRET: z.string().min(16),
   APP_COOKIE_SECURE: z.coerce.boolean().optional(),
   INIT_ADMIN_ID: z.string().regex(/^[a-z0-9]+$/).default('admin'),
-  INIT_ADMIN_PASS: z.string().min(6).default('admin123456'),
+  INIT_ADMIN_PASS: z.string().min(6),
   DB_PATH: z.string().default('./data/schemaforge.db'),
   ORA_HOST: z.string().default('localhost'),
   ORA_PORT: z.coerce.number().int().positive().default(1521),
   ORA_SERVICE: z.string().default('XE'),
   ORA_USER: z.string().default('system'),
-  ORA_PASS: z.string().default('123456'),
+  ORA_PASS: z.string().min(1),
   ORA_PUB_HOST: z.string().default('localhost'),
   ORA_PUB_PORT: z.coerce.number().int().positive().default(1521),
   ORA_PUB_SERVICE: z.string().default('XE'),
   ORA_TABLESPACE: z.string().default('USERS'),
   ORA_TEMP_TABLESPACE: z.string().default('TEMP'),
   ORA_CLIENT_LIB_DIR: z.string().optional(),
+  AUTH_LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(100).default(5),
+  AUTH_LOGIN_WINDOW_MS: z.coerce.number().int().min(1000).max(60 * 60 * 1000).default(10 * 60 * 1000),
+  CSV_IMPORT_MAX_BYTES: z.coerce.number().int().min(1024).max(20 * 1024 * 1024).default(1024 * 1024),
+  CSV_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(100000).default(2000),
   ENV_PREFIX: z.string().regex(/^[A-Z][A-Z0-9_]*$/).default('S'),
   ENV_MAX_PER_USER: z.coerce.number().int().positive().default(4),
   ENV_QUOTA_MB: z.coerce.number().int().positive().default(50),
@@ -37,8 +41,16 @@ export interface AppConfig {
     id: string
     password: string
   }
+  auth: {
+    loginMaxAttempts: number
+    loginWindowMs: number
+  }
   db: {
     path: string
+  }
+  csv: {
+    importMaxBytes: number
+    importMaxRows: number
   }
   oracle: {
     host: string
@@ -86,8 +98,16 @@ export function getAppConfig(): AppConfig {
       id: env.INIT_ADMIN_ID,
       password: env.INIT_ADMIN_PASS
     },
+    auth: {
+      loginMaxAttempts: env.AUTH_LOGIN_MAX_ATTEMPTS,
+      loginWindowMs: env.AUTH_LOGIN_WINDOW_MS
+    },
     db: {
       path: resolve(process.cwd(), env.DB_PATH)
+    },
+    csv: {
+      importMaxBytes: env.CSV_IMPORT_MAX_BYTES,
+      importMaxRows: env.CSV_IMPORT_MAX_ROWS
     },
     oracle: {
       host: env.ORA_HOST,

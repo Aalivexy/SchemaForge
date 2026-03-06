@@ -1,5 +1,5 @@
 import { hashPassword } from '~~/server/utils/auth'
-import { writeAuditLog } from '~~/server/utils/audit'
+import { logServerError, toPublicError, writeAuditLog } from '~~/server/utils/audit'
 import { findUserById, updateUserPassword } from '~~/server/utils/db'
 import { requireAdmin, requireUserParam } from '~~/server/utils/guards'
 import { generateSecret } from '~~/server/utils/schema'
@@ -24,19 +24,33 @@ export default defineEventHandler((event) => {
     })
   }
 
-  const password = generateSecret(getAppConfig().environment.passwordLength)
-  updateUserPassword(targetUser.id, hashPassword(password))
+  try {
+    const password = generateSecret(getAppConfig().environment.passwordLength)
+    updateUserPassword(targetUser.id, hashPassword(password))
 
-  writeAuditLog({
-    actorId: actor.id,
-    action: 'admin.reset-platform-password',
-    targetType: 'platform-user',
-    targetId: targetUser.id,
-    success: true
-  })
+    writeAuditLog({
+      actorId: actor.id,
+      action: 'admin.reset-platform-password',
+      targetType: 'platform-user',
+      targetId: targetUser.id,
+      success: true
+    })
 
-  return {
-    id: targetUser.id,
-    password
+    return {
+      id: targetUser.id,
+      password
+    }
+  }
+  catch (error) {
+    logServerError({
+      event,
+      actorId: actor.id,
+      action: 'admin.reset-platform-password',
+      targetType: 'platform-user',
+      targetId: targetUser.id,
+      message: '重置平台用户密码失败',
+      error
+    })
+    throw toPublicError(error, '重置平台用户密码失败')
   }
 })

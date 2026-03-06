@@ -35,6 +35,8 @@ pnpm install
 cp .env.example .env
 ```
 
+请先手动填写 `.env` 中留空的敏感配置，至少包括 `APP_SECRET`、`INIT_ADMIN_PASS` 和 `ORA_PASS`。
+
 3. 启动开发服务器
 
 ```bash
@@ -58,5 +60,6 @@ pnpm dev
 - `schemaforge` 容器内的 SQLite 固定写入 `/data/schemaforge.db`，对应宿主机 `./data/app/schemaforge.db`
 - 应用镜像会从 `ghcr.io/oracle/oraclelinux9-instantclient:19` 拷贝 Oracle Instant Client，并在镜像内配置 `ldconfig`
 - 应用镜像使用 multi-stage 构建，运行时只保留生产依赖和 Nuxt 产物
+- 登录接口默认启用基础限速，CSV 导入默认限制为 `1MB / 2000` 行，可通过环境变量调整
 
 首次部署前请先根据 [docs/env.md](./docs/env.md) 配置 `.env`。构建应用镜像时需要能拉取 `ghcr.io/oracle/oraclelinux9-instantclient:19`。

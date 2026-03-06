@@ -26,6 +26,7 @@ INIT_ADMIN_PASS
 
 * 默认会根据 `APP_URL` 自动判断：`https://` 时开启 `Secure`，`http://` 时关闭
 * 局域网或内网 IP 通过 HTTP 访问时，应保持 `APP_COOKIE_SECURE=false`
+* `APP_SECRET` 和 `INIT_ADMIN_PASS` 没有安全默认值，必须显式填写
 
 ---
 
@@ -48,7 +49,7 @@ ORA_HOST=oracle-xe-11g
 ORA_PORT=1521
 ORA_SERVICE=XE
 ORA_USER=system
-ORA_PASS=123456
+ORA_PASS=<required>
 ```
 
 说明：
@@ -59,6 +60,7 @@ ORA_PASS=123456
   * `DROP USER`
   * 查询用户
   * 修改 quota
+* `ORA_PASS` 没有默认值，必须显式填写
 
 ---
 
@@ -109,6 +111,10 @@ ENV_SUFFIX_LEN
 ORA_TABLESPACE
 ORA_TEMP_TABLESPACE
 ORA_CLIENT_LIB_DIR
+AUTH_LOGIN_MAX_ATTEMPTS
+AUTH_LOGIN_WINDOW_MS
+CSV_IMPORT_MAX_BYTES
+CSV_IMPORT_MAX_ROWS
 ```
 
 示例：
@@ -122,6 +128,10 @@ ENV_SUFFIX_LEN=4
 ORA_TABLESPACE=USERS
 ORA_TEMP_TABLESPACE=TEMP
 ORA_CLIENT_LIB_DIR=/opt/oracle/instantclient
+AUTH_LOGIN_MAX_ATTEMPTS=5
+AUTH_LOGIN_WINDOW_MS=600000
+CSV_IMPORT_MAX_BYTES=1048576
+CSV_IMPORT_MAX_ROWS=2000
 ```
 
 说明：
@@ -136,6 +146,10 @@ ORA_CLIENT_LIB_DIR=/opt/oracle/instantclient
 | ORA_TABLESPACE     | 业务 schema 默认表空间            |
 | ORA_TEMP_TABLESPACE | 业务 schema 临时表空间           |
 | ORA_CLIENT_LIB_DIR | thick mode Oracle Client 库路径 |
+| AUTH_LOGIN_MAX_ATTEMPTS | 单个 `IP + ID` 登录窗口内最大失败次数 |
+| AUTH_LOGIN_WINDOW_MS | 登录失败计数窗口（毫秒） |
+| CSV_IMPORT_MAX_BYTES | 单次上传 CSV 最大字节数 |
+| CSV_IMPORT_MAX_ROWS | 单次上传 CSV 最大行数 |
 
 Docker Compose 默认方案：
 

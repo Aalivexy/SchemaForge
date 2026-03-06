@@ -1,4 +1,4 @@
-import { writeAuditLog } from '~~/server/utils/audit'
+import { logServerError, toPublicError, writeAuditLog } from '~~/server/utils/audit'
 import { requireRegularUser, requireSchemaParam } from '~~/server/utils/guards'
 import { ensureOwnedEnvironment, resetEnvironmentPassword } from '~~/server/utils/oracle'
 
@@ -19,14 +19,15 @@ export default defineEventHandler(async (event) => {
     return result
   }
   catch (error) {
-    writeAuditLog({
+    logServerError({
+      event,
       actorId: user.id,
       action: 'env.reset-password',
       targetType: 'oracle-schema',
       targetId: schema,
-      success: false,
-      message: error instanceof Error ? error.message : '重置密码失败'
+      message: '重置密码失败',
+      error
     })
-    throw error
+    throw toPublicError(error, '重置密码失败')
   }
 })

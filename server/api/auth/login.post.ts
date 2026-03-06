@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { createSessionForUser, verifyPassword } from '~~/server/utils/auth'
 import { writeAuditLog } from '~~/server/utils/audit'
 import { findUserById } from '~~/server/utils/db'
+import { assertLoginRateLimit, clearFailedLoginAttempts, recordFailedLoginAttempt } from '~~/server/utils/rate-limit'
 import { assertUserId } from '~~/server/utils/schema'
 
 const loginSchema = z.object({
@@ -11,9 +12,25 @@ const loginSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const payload = loginSchema.parse(await readBody(event))
+  try {
+    assertLoginRateLimit(event, payload.id)
+  }
+  catch (error) {
+    writeAuditLog({
+      actorId: payload.id,
+      action: 'auth.login',
+      targetType: 'platform-user',
+      targetId: payload.id,
+      success: false,
+      message: '登录失败次数过多'
+    })
+    throw error
+  }
+
   const user = findUserById(payload.id)
 
   if (!user || !verifyPassword(payload.password, user.passwordHash)) {
+    recordFailedLoginAttempt(event, payload.id)
     writeAuditLog({
       actorId: payload.id,
       action: 'auth.login',
@@ -29,6 +46,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  clearFailedLoginAttempts(event, payload.id)
   createSessionForUser(event, user.id)
   writeAuditLog({
     actorId: user.id,
