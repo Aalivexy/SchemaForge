@@ -113,6 +113,31 @@ export function upsertUser(record: { id: string, role: 'admin' | 'user', passwor
   return 'created' as const
 }
 
+export function createPlatformUser(record: { id: string, role: 'admin' | 'user', passwordHash: string }) {
+  const database = getDb()
+  const now = Date.now()
+
+  database.insert(users).values({
+    id: record.id,
+    role: record.role,
+    passwordHash: record.passwordHash,
+    createdAt: now,
+    updatedAt: now
+  }).run()
+}
+
+export function updatePlatformUser(record: { id: string, passwordHash: string }) {
+  const database = getDb()
+
+  database.update(users)
+    .set({
+      passwordHash: record.passwordHash,
+      updatedAt: Date.now()
+    })
+    .where(eq(users.id, record.id))
+    .run()
+}
+
 export function updateUserPassword(id: string, passwordHash: string) {
   const database = getDb()
   database.update(users)
@@ -122,6 +147,11 @@ export function updateUserPassword(id: string, passwordHash: string) {
     })
     .where(eq(users.id, id))
     .run()
+}
+
+export function deletePlatformUser(id: string) {
+  const database = getDb()
+  database.delete(users).where(eq(users.id, id)).run()
 }
 
 export function createSession(record: { tokenHash: string, userId: string, expiresAt: number }) {

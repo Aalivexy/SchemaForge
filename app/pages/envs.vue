@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { EnvironmentRecord, EnvironmentSecret, SessionUser } from '~~/shared/types'
 
 const { refreshAuthState } = useAuthState()
@@ -15,8 +16,74 @@ const user = computed<SessionUser | null>(() => sessionUser?.role === 'user' ? s
 const environments = ref<EnvironmentRecord[]>([])
 const maxPerUser = ref(4)
 const pending = ref(false)
+const actionPending = ref('')
 const errorMessage = ref('')
-const secret = ref<EnvironmentSecret | null>(null)
+const dialogSecret = ref<{
+  title: string
+  payload: {
+    name: string
+    password?: string
+    connectString?: string
+    jdbcUrl?: string
+    sqlplusCommand?: string
+  }
+} | null>(null)
+const confirmAction = ref<{ type: 'delete' | 'reset' | 'password', schema: string } | null>(null)
+
+const canCreate = computed(() => environments.value.length < maxPerUser.value)
+const confirmOpen = computed({
+  get: () => Boolean(confirmAction.value),
+  set: (value: boolean) => {
+    if (!value) {
+      confirmAction.value = null
+    }
+  }
+})
+
+const summaryCards = computed(() => [
+  {
+    label: '环境数量',
+    value: `${environments.value.length}/${maxPerUser.value}`,
+    icon: 'i-lucide-database'
+  },
+  {
+    label: '每个环境',
+    value: environments.value[0] ? `${environments.value[0].quotaMb}MB` : '50MB',
+    icon: 'i-lucide-hard-drive'
+  },
+  {
+    label: '当前账号',
+    value: user.value?.id ?? '-',
+    icon: 'i-lucide-user-round'
+  }
+])
+
+const columns: TableColumn<EnvironmentRecord>[] = [
+  {
+    accessorKey: 'schema',
+    header: 'Schema'
+  },
+  {
+    accessorKey: 'status',
+    header: '状态'
+  },
+  {
+    accessorKey: 'createdAt',
+    header: '创建时间'
+  },
+  {
+    id: 'connection',
+    header: '连接'
+  },
+  {
+    id: 'actions',
+    header: '操作'
+  }
+]
+
+function buildSqlplusCommand(schema: string, connectString: string, password?: string) {
+  return `sqlplus ${schema}/${password ?? '<password>'}@${connectString}`
+}
 
 async function loadEnvironments() {
   pending.value = true
@@ -39,201 +106,316 @@ if (user.value) {
   await loadEnvironments()
 }
 
-async function createEnvironment() {
-  try {
-    const response = await $fetch<EnvironmentSecret>('/api/envs', {
-      method: 'POST'
-    })
+function formatDate(value: string | null) {
+  if (!value) {
+    return '未知'
+  }
 
-    secret.value = response
+  return new Intl.DateTimeFormat('zh-CN', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(new Date(value))
+}
+
+function openConfirm(type: 'delete' | 'reset', schema: string) {
+  confirmAction.value = { type, schema }
+}
+
+function openConnection(environment: EnvironmentRecord) {
+  dialogSecret.value = {
+    title: '连接信息',
+    payload: {
+      name: environment.schema,
+      connectString: environment.connectString,
+      jdbcUrl: environment.jdbcUrl,
+      sqlplusCommand: buildSqlplusCommand(environment.schema, environment.connectString)
+    }
+  }
+}
+
+async function createEnvironment() {
+  actionPending.value = 'create'
+  errorMessage.value = ''
+
+  try {
+    const response = await $fetch<EnvironmentSecret>('/api/envs', { method: 'POST' })
+    dialogSecret.value = {
+      title: 'Oracle 凭据',
+      payload: {
+        name: response.schema,
+        password: response.password,
+        connectString: response.connectString,
+        jdbcUrl: response.jdbcUrl,
+        sqlplusCommand: buildSqlplusCommand(response.schema, response.connectString, response.password)
+      }
+    }
     await loadEnvironments()
   }
   catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '创建环境失败'
   }
+  finally {
+    actionPending.value = ''
+  }
 }
 
 async function deleteEnvironment(schema: string) {
-  if (!window.confirm(`确认删除环境 ${schema}？该操作会直接执行 DROP USER ... CASCADE。`)) {
-    return
-  }
+  actionPending.value = `delete:${schema}`
+  errorMessage.value = ''
 
   try {
-    await $fetch(`/api/envs/${schema}`, {
-      method: 'DELETE'
-    })
-
+    await $fetch(`/api/envs/${schema}`, { method: 'DELETE' })
     await loadEnvironments()
   }
   catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '删除环境失败'
   }
+  finally {
+    actionPending.value = ''
+  }
 }
 
-async function resetPassword(schema: string) {
-  try {
-    const response = await $fetch<EnvironmentSecret>(`/api/envs/${schema}/password`, {
-      method: 'POST'
-    })
+async function executeResetPassword(schema: string) {
+  actionPending.value = `password:${schema}`
+  errorMessage.value = ''
 
-    secret.value = response
+  try {
+    const response = await $fetch<EnvironmentSecret>(`/api/envs/${schema}/password`, { method: 'POST' })
+    dialogSecret.value = {
+      title: 'Oracle 凭据',
+      payload: {
+        name: response.schema,
+        password: response.password,
+        connectString: response.connectString,
+        jdbcUrl: response.jdbcUrl,
+        sqlplusCommand: buildSqlplusCommand(response.schema, response.connectString, response.password)
+      }
+    }
   }
   catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '重置密码失败'
   }
+  finally {
+    actionPending.value = ''
+  }
 }
 
 async function resetEnvironment(schema: string) {
-  if (!window.confirm(`确认重置环境 ${schema}？现有对象会被删除并按同名 schema 重建。`)) {
-    return
-  }
+  actionPending.value = `reset:${schema}`
+  errorMessage.value = ''
 
   try {
-    const response = await $fetch<EnvironmentSecret>(`/api/envs/${schema}/reset`, {
-      method: 'POST'
-    })
-
-    secret.value = response
+    const response = await $fetch<EnvironmentSecret>(`/api/envs/${schema}/reset`, { method: 'POST' })
+    dialogSecret.value = {
+      title: 'Oracle 凭据',
+      payload: {
+        name: response.schema,
+        password: response.password,
+        connectString: response.connectString,
+        jdbcUrl: response.jdbcUrl,
+        sqlplusCommand: buildSqlplusCommand(response.schema, response.connectString, response.password)
+      }
+    }
     await loadEnvironments()
   }
   catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '重置环境失败'
+  }
+  finally {
+    actionPending.value = ''
+  }
+}
+
+async function submitConfirmAction() {
+  if (!confirmAction.value) {
+    return
+  }
+
+  const { type, schema } = confirmAction.value
+  confirmAction.value = null
+
+  if (type === 'delete') {
+    await deleteEnvironment(schema)
+  }
+  else if (type === 'reset') {
+    await resetEnvironment(schema)
+  }
+  else {
+    await executeResetPassword(schema)
   }
 }
 </script>
 
 <template>
   <div v-if="user" class="space-y-6">
-    <section class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-      <div class="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-sm shadow-slate-200/70">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-amber-600">
-          当前账号
-        </p>
-        <h2 class="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-          {{ user.id }}
-        </h2>
-        <p class="mt-3 text-sm leading-6 text-slate-600">
-          你最多可以拥有 {{ maxPerUser }} 个实验环境。环境信息直接从 Oracle 查询，平台不会额外存储 schema 元数据。
-        </p>
+    <div class="grid gap-4 md:grid-cols-3">
+      <UCard v-for="card in summaryCards" :key="card.label" variant="subtle">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+              {{ card.label }}
+            </p>
+            <p class="mt-2 break-all text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
+              {{ card.value }}
+            </p>
+          </div>
 
-        <div class="mt-6 flex flex-wrap gap-3">
-          <UButton
-            color="primary"
-            icon="i-lucide-plus"
-            :disabled="pending || environments.length >= maxPerUser"
-            @click="createEnvironment"
+          <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <UIcon :name="card.icon" class="size-5" />
+          </div>
+        </div>
+      </UCard>
+    </div>
+
+    <UAlert
+      v-if="errorMessage"
+      color="error"
+      variant="soft"
+      icon="i-lucide-circle-alert"
+      :description="errorMessage"
+    />
+
+    <UCard class="ring-default">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+              我的环境
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              color="primary"
+              icon="i-lucide-plus"
+              :loading="actionPending === 'create'"
+              :disabled="pending || !canCreate"
+              @click="createEnvironment"
+            >
+              创建环境
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="soft"
+              icon="i-lucide-refresh-cw"
+              :loading="pending"
+              @click="loadEnvironments"
+            >
+              刷新
+            </UButton>
+          </div>
+        </div>
+      </template>
+
+      <UTable
+        :data="environments"
+        :columns="columns"
+        :loading="pending"
+        empty="当前还没有环境"
+      >
+        <template #schema-cell="{ row }">
+          <div>
+            <p class="font-mono text-sm text-slate-950 dark:text-white">
+              {{ row.original.schema }}
+            </p>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              quota {{ row.original.quotaMb }}MB
+            </p>
+          </div>
+        </template>
+
+        <template #status-cell="{ row }">
+          <UBadge
+            :color="row.original.status.includes('LOCK') ? 'warning' : 'success'"
+            variant="soft"
           >
-            创建环境
-          </UButton>
+            {{ row.original.status }}
+          </UBadge>
+        </template>
 
+        <template #createdAt-cell="{ row }">
+          <span class="text-sm text-slate-600 dark:text-slate-300">
+            {{ formatDate(row.original.createdAt) }}
+          </span>
+        </template>
+
+        <template #connection-cell="{ row }">
           <UButton
+            size="sm"
             color="neutral"
             variant="soft"
-            icon="i-lucide-refresh-cw"
-            :loading="pending"
-            @click="loadEnvironments"
+            icon="i-lucide-plug-zap"
+            @click="openConnection(row.original)"
           >
-            刷新列表
+            查看连接
+          </UButton>
+        </template>
+
+        <template #actions-cell="{ row }">
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="sm"
+              color="neutral"
+              variant="soft"
+              :loading="actionPending === `password:${row.original.schema}`"
+              @click="confirmAction = { type: 'password', schema: row.original.schema }"
+            >
+              重置密码
+            </UButton>
+            <UButton
+              size="sm"
+              color="primary"
+              variant="soft"
+              :loading="actionPending === `reset:${row.original.schema}`"
+              @click="openConfirm('reset', row.original.schema)"
+            >
+              重置环境
+            </UButton>
+            <UButton
+              size="sm"
+              color="error"
+              variant="soft"
+              :loading="actionPending === `delete:${row.original.schema}`"
+              @click="openConfirm('delete', row.original.schema)"
+            >
+              删除
+            </UButton>
+          </div>
+        </template>
+      </UTable>
+    </UCard>
+
+    <UModal
+      v-model:open="confirmOpen"
+      :title="confirmAction?.type === 'delete' ? '删除环境' : confirmAction?.type === 'reset' ? '重置环境' : '重置密码'"
+      :description="confirmAction ? `${confirmAction.schema}${confirmAction.type === 'delete' ? ' 将被直接删除。' : confirmAction.type === 'reset' ? ' 会被按同名 schema 重建。' : ' 会生成一条新的 Oracle 密码。'}` : ''"
+    >
+      <template #body>
+        <UAlert
+          color="warning"
+          variant="soft"
+          icon="i-lucide-triangle-alert"
+          :description="confirmAction?.type === 'delete' ? '这会直接执行 DROP USER ... CASCADE。' : confirmAction?.type === 'reset' ? '现有对象会被清空并重新创建。' : '新密码只会在成功后展示一次。'"
+        />
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-end gap-3">
+          <UButton color="neutral" variant="soft" @click="confirmOpen = false">
+            取消
+          </UButton>
+          <UButton color="error" @click="submitConfirmAction">
+            {{ confirmAction?.type === 'delete' ? '确认删除' : confirmAction?.type === 'reset' ? '确认重置' : '确认重置密码' }}
           </UButton>
         </div>
-      </div>
-
-      <div class="rounded-[2rem] border border-slate-200 bg-slate-950 p-6 text-white shadow-xl shadow-slate-300/40">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
-          连接说明
-        </p>
-        <h2 class="mt-3 text-2xl font-semibold tracking-tight">
-          Oracle 密码只在操作完成后显示一次
-        </h2>
-        <ul class="mt-5 space-y-3 text-sm leading-6 text-slate-300">
-          <li>创建环境后会返回 schema 名和初始密码。</li>
-          <li>重置密码不会改变 schema 名，只会生成一条新密码。</li>
-          <li>重置环境会删除旧 schema，再使用同名 schema 重建。</li>
-        </ul>
-      </div>
-    </section>
-
-    <p v-if="errorMessage" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-      {{ errorMessage }}
-    </p>
-
-    <section class="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-sm shadow-slate-200/70">
-      <div class="border-b border-slate-200 px-6 py-4">
-        <h2 class="text-lg font-semibold text-slate-950">
-          我的环境
-        </h2>
-      </div>
-
-      <div v-if="environments.length === 0" class="px-6 py-12 text-center text-sm text-slate-500">
-        当前还没有环境，可以先创建一个 schema。
-      </div>
-
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50">
-            <tr class="text-left text-slate-500">
-              <th class="px-6 py-3 font-medium">Schema</th>
-              <th class="px-6 py-3 font-medium">状态</th>
-              <th class="px-6 py-3 font-medium">创建时间</th>
-              <th class="px-6 py-3 font-medium">连接串</th>
-              <th class="px-6 py-3 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr v-for="environment in environments" :key="environment.schema" class="align-top">
-              <td class="px-6 py-4">
-                <p class="font-mono text-slate-950">
-                  {{ environment.schema }}
-                </p>
-                <p class="mt-1 text-xs text-slate-500">
-                  quota {{ environment.quotaMb }}MB
-                </p>
-              </td>
-              <td class="px-6 py-4">
-                <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                  {{ environment.status }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-slate-600">
-                {{ environment.createdAt ?? '未知' }}
-              </td>
-              <td class="px-6 py-4">
-                <p class="font-mono text-xs text-slate-700">
-                  {{ environment.connectString }}
-                </p>
-                <p class="mt-1 max-w-md break-all font-mono text-xs text-slate-500">
-                  {{ environment.jdbcUrl }}
-                </p>
-              </td>
-              <td class="px-6 py-4">
-                <div class="flex flex-wrap gap-2">
-                  <UButton size="sm" color="neutral" variant="soft" @click="resetPassword(environment.schema)">
-                    重置密码
-                  </UButton>
-                  <UButton size="sm" color="primary" variant="soft" @click="resetEnvironment(environment.schema)">
-                    重置环境
-                  </UButton>
-                  <UButton size="sm" color="error" variant="soft" @click="deleteEnvironment(environment.schema)">
-                    删除
-                  </UButton>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      </template>
+    </UModal>
 
     <SecretDialog
-      :open="Boolean(secret)"
-      title="Oracle 凭据"
-      :secret="secret ? {
-        name: secret.schema,
-        password: secret.password,
-        connectString: secret.connectString,
-        jdbcUrl: secret.jdbcUrl
-      } : null"
-      @close="secret = null"
+      :open="Boolean(dialogSecret)"
+      :title="dialogSecret?.title ?? 'Oracle 凭据'"
+      :secret="dialogSecret?.payload ?? null"
+      @close="dialogSecret = null"
     />
   </div>
 </template>

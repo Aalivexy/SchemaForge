@@ -5,6 +5,11 @@ export default defineNuxtConfig({
     '@nuxt/ui'
   ],
 
+  colorMode: {
+    preference: 'system',
+    classSuffix: ''
+  },
+
   devtools: {
     enabled: true
   },

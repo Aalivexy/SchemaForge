@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuthState } from '~/composables/useAuthState'
 
 const runtimeConfig = useRuntimeConfig()
@@ -31,75 +32,98 @@ const { user, refreshAuthState, logout } = useAuthState()
 
 await callOnce('auth-state', refreshAuthState)
 
-const shellTitle = computed(() => {
+const isLoginPage = computed(() => route.path === '/login')
+const showShell = computed(() => Boolean(user.value) && !isLoginPage.value)
+
+const shellMeta = computed(() => {
   if (route.path.startsWith('/admin')) {
-    return '用户管理'
+    return {
+      title: '平台用户',
+      icon: 'i-lucide-users-round'
+    }
   }
 
-  if (route.path.startsWith('/envs')) {
-    return '我的环境'
+  return {
+    title: '我的环境',
+    icon: 'i-lucide-database'
   }
-
-  return 'SchemaForge'
 })
+
+const userMenuItems = computed<DropdownMenuItem[][]>(() => [[{
+  type: 'label',
+  label: user.value?.id ?? ''
+}], [{
+  label: '退出登录',
+  icon: 'i-lucide-log-out',
+  color: 'error',
+  onSelect: () => {
+    logout()
+  }
+}]])
 </script>
 
 <template>
   <UApp>
     <div class="min-h-screen">
-      <header class="border-b border-slate-200/70 bg-white/80 backdrop-blur">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <NuxtLink to="/" class="text-lg font-semibold tracking-tight text-slate-950">
-              SchemaForge
-            </NuxtLink>
-            <p class="text-sm text-slate-500">
-              Oracle XE 11g 实验环境管理平台
-            </p>
-          </div>
+      <div v-if="showShell" class="min-h-screen">
+        <header class="border-b border-default bg-default/75 backdrop-blur">
+          <div class="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div class="flex min-w-0 items-center gap-4">
+              <NuxtLink to="/" class="flex min-w-0 items-center gap-3">
+                <div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <UIcon name="i-simple-icons-nuxt" class="size-4" />
+                </div>
 
-          <div class="flex items-center gap-3">
-            <div v-if="user" class="hidden text-right sm:block">
-              <p class="text-sm font-medium text-slate-900">
-                {{ user.id }}
-              </p>
-              <p class="text-xs uppercase tracking-[0.24em] text-slate-500">
-                {{ user.role }}
-              </p>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold text-highlighted">
+                    SchemaForge
+                  </p>
+                  <p class="truncate text-xs text-muted">
+                    Oracle XE 11g
+                  </p>
+                </div>
+              </NuxtLink>
+
+              <div class="hidden h-6 w-px bg-default lg:block" />
+
+              <div class="hidden min-w-0 items-center gap-2 lg:flex">
+                <UIcon :name="shellMeta.icon" class="size-4 text-muted" />
+                <h1 class="truncate text-lg font-semibold text-highlighted">
+                  {{ shellMeta.title }}
+                </h1>
+              </div>
             </div>
 
-            <UButton
-              v-if="user"
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-log-out"
-              @click="logout"
-            >
-              退出
-            </UButton>
+            <div class="flex shrink-0 items-center gap-2">
+              <div class="flex min-w-0 items-center gap-2 rounded-lg border border-default bg-elevated/40 px-2.5 py-1.5 lg:hidden">
+                <UIcon :name="shellMeta.icon" class="size-4 text-muted" />
+                <span class="truncate text-sm font-medium text-highlighted">{{ shellMeta.title }}</span>
+              </div>
+
+              <UColorModeButton color="neutral" variant="ghost" />
+
+              <UDropdownMenu :items="userMenuItems" :content="{ align: 'end', sideOffset: 8 }">
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  :label="user?.id"
+                  icon="i-lucide-chevrons-up-down"
+                  class="max-w-[220px]"
+                >
+                </UButton>
+              </UDropdownMenu>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div v-if="route.path !== '/login'" class="mb-8 rounded-3xl border border-white/70 bg-white/85 p-6 shadow-sm shadow-slate-200/70 backdrop-blur">
-          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-amber-600">
-            {{ shellTitle }}
-          </p>
-          <h1 class="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-            {{ shellTitle }}
-          </h1>
-        </div>
+        <main class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+          <NuxtPage />
+        </main>
+      </div>
 
+      <div v-else class="min-h-screen">
         <NuxtPage />
-      </main>
-
-      <footer class="border-t border-slate-200/70 bg-white/70">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 text-sm text-slate-500 sm:px-6 lg:px-8">
-          <p>Nuxt + Nuxt UI + Drizzle/SQLite + Oracle Thick Mode</p>
-          <p>© {{ new Date().getFullYear() }} SchemaForge</p>
-        </div>
-      </footer>
+      </div>
     </div>
   </UApp>
 </template>

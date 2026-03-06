@@ -14,6 +14,30 @@ const form = reactive({
 
 const pending = ref(false)
 const errorMessage = ref('')
+const rememberPassword = ref(false)
+
+const LOGIN_STORAGE_KEY = 'schemaforge:login'
+
+onMounted(() => {
+  const raw = localStorage.getItem(LOGIN_STORAGE_KEY)
+
+  if (!raw) {
+    return
+  }
+
+  try {
+    const saved = JSON.parse(raw) as { id?: string, password?: string, rememberPassword?: boolean }
+
+    if (saved.rememberPassword) {
+      form.id = saved.id ?? ''
+      form.password = saved.password ?? ''
+      rememberPassword.value = true
+    }
+  }
+  catch {
+    localStorage.removeItem(LOGIN_STORAGE_KEY)
+  }
+})
 
 async function submit() {
   pending.value = true
@@ -24,6 +48,17 @@ async function submit() {
       id: form.id.trim(),
       password: form.password
     })
+
+    if (rememberPassword.value) {
+      localStorage.setItem(LOGIN_STORAGE_KEY, JSON.stringify({
+        id: form.id.trim(),
+        password: form.password,
+        rememberPassword: true
+      }))
+    }
+    else {
+      localStorage.removeItem(LOGIN_STORAGE_KEY)
+    }
 
     await navigateTo(sessionUser.role === 'admin' ? '/admin/users' : '/envs')
   }
@@ -37,97 +72,93 @@ async function submit() {
 </script>
 
 <template>
-  <div class="mx-auto grid min-h-[70vh] max-w-6xl gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-    <section class="rounded-[2rem] border border-white/70 bg-white/90 p-8 shadow-lg shadow-slate-200/70 backdrop-blur">
-      <p class="text-xs font-semibold uppercase tracking-[0.32em] text-amber-600">
-        Oracle XE 11g
-      </p>
-      <h1 class="mt-4 max-w-2xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-        为数据库实验课准备的自助 schema 管理平台
-      </h1>
-      <p class="mt-6 max-w-2xl text-base leading-7 text-slate-600">
-        平台账号直接使用学号登录。普通用户管理自己的 Oracle 环境，管理员负责导入用户和重置平台密码。
-      </p>
+  <div class="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-10 sm:px-6">
+    <form class="w-full" @submit.prevent="submit">
+      <UCard>
+        <template #header>
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <UIcon name="i-simple-icons-nuxt" class="h-4 w-4" />
+                </div>
 
-      <div class="mt-8 grid gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p class="text-sm font-medium text-slate-900">
-            Oracle 环境
-          </p>
-          <p class="mt-2 text-sm leading-6 text-slate-600">
-            每个环境都是独立 schema，默认可持久使用。
-          </p>
+                <div>
+                  <p class="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                    SchemaForge
+                  </p>
+                  <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                    Oracle XE 11g 实验环境管理平台
+                  </p>
+                </div>
+              </div>
+
+              <UColorModeButton color="neutral" variant="ghost" />
+            </div>
+
+            <div>
+              <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                登录
+              </p>
+              <h2 class="mt-1 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
+                进入平台
+              </h2>
+            </div>
+          </div>
+        </template>
+
+        <div class="space-y-5">
+          <div>
+            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">学号 / ID</label>
+            <UInput
+              v-model="form.id"
+              size="lg"
+              icon="i-lucide-user-round"
+              autocomplete="username"
+              placeholder="例如 abc123"
+              class="w-full"
+            />
+          </div>
+
+          <div>
+            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">平台密码</label>
+            <UInput
+              v-model="form.password"
+              size="lg"
+              type="password"
+              icon="i-lucide-key-round"
+              autocomplete="current-password"
+              placeholder="输入平台密码"
+              class="w-full"
+            />
+          </div>
+
+          <UCheckbox
+            v-model="rememberPassword"
+            label="记住密码"
+          />
+
+          <UAlert
+            v-if="errorMessage"
+            color="error"
+            variant="soft"
+            icon="i-lucide-circle-alert"
+            :description="errorMessage"
+          />
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p class="text-sm font-medium text-slate-900">
-            额度控制
-          </p>
-          <p class="mt-2 text-sm leading-6 text-slate-600">
-            单环境 quota 默认 50MB，避免单用户占满实例空间。
-          </p>
-        </div>
-
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p class="text-sm font-medium text-slate-900">
-            一次性密码
-          </p>
-          <p class="mt-2 text-sm leading-6 text-slate-600">
-            Oracle 密码只在创建和重置时显示一次，平台不保存明文。
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="rounded-[2rem] border border-slate-200/80 bg-slate-950 p-8 text-white shadow-2xl shadow-amber-200/30">
-      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-amber-300">
-        登录
-      </p>
-      <h2 class="mt-4 text-2xl font-semibold tracking-tight">
-        使用学号和平台密码进入
-      </h2>
-
-      <form class="mt-8 space-y-5" @submit.prevent="submit">
-        <label class="block">
-          <span class="text-sm text-slate-300">学号 / ID</span>
-          <input
-            v-model="form.id"
-            type="text"
-            autocomplete="username"
-            class="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-amber-300"
-            placeholder="例如 abc123"
+        <template #footer>
+          <UButton
+            type="submit"
+            color="primary"
+            class="w-full justify-center"
+            size="lg"
+            :loading="pending"
           >
-        </label>
-
-        <label class="block">
-          <span class="text-sm text-slate-300">平台密码</span>
-          <input
-            v-model="form.password"
-            type="password"
-            autocomplete="current-password"
-            class="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-amber-300"
-            placeholder="输入平台密码"
-          >
-        </label>
-
-        <p v-if="errorMessage" class="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          {{ errorMessage }}
-        </p>
-
-        <UButton
-          type="submit"
-          color="primary"
-          class="w-full justify-center"
-          size="xl"
-          :loading="pending"
-        >
-          登录
-        </UButton>
-      </form>
-
-      <p v-if="user" class="mt-4 text-sm text-slate-400">
-        当前会话用户：{{ user.id }}
-      </p>
-    </section>
+            登录
+          </UButton>
+        </template>
+      </UCard>
+    </form>
   </div>
 </template>

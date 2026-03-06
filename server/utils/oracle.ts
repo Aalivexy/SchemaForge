@@ -239,6 +239,16 @@ export async function deleteEnvironment(schema: string) {
   })
 }
 
+export async function deleteUserEnvironments(userId: string) {
+  const environments = await listUserEnvironments(userId)
+
+  for (const environment of environments) {
+    await deleteEnvironment(environment.schema)
+  }
+
+  return environments.length
+}
+
 export async function resetEnvironmentPassword(schema: string) {
   const config = getAppConfig()
   const password = generateSecret(config.environment.passwordLength)
