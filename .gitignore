@@ -22,3 +22,12 @@ logs
 .env
 .env.*
 !.env.example
+
+# Runtime data
+/data/**
+!/data/
+!/data/.gitkeep
+!/data/app/
+!/data/app/.gitkeep
+!/data/oracle/
+!/data/oracle/.gitkeep

@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
     throw createError({
       statusCode: 401,
-      statusMessage: '账号或密码错误'
+      message: '账号或密码错误'
     })
   }
 

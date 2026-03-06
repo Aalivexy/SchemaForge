@@ -6,19 +6,26 @@
 APP_PORT
 APP_URL
 APP_SECRET
+APP_COOKIE_SECURE
 INIT_ADMIN_ID
 INIT_ADMIN_PASS
 ```
 
 说明：
 
-| 变量              | 用途                  |
-| --------------- | ------------------- |
-| APP_PORT        | Web 服务端口            |
-| APP_URL         | 平台访问地址（生成链接）        |
-| APP_SECRET      | session / cookie 加密 |
-| INIT_ADMIN_ID   | 首次启动管理员学号 / 账号      |
-| INIT_ADMIN_PASS | 首次启动管理员密码           |
+| 变量               | 用途                              |
+| ---------------- | --------------------------------- |
+| APP_PORT         | Web 服务端口                        |
+| APP_URL          | 平台访问地址（生成链接）                    |
+| APP_SECRET       | session / cookie 加密              |
+| APP_COOKIE_SECURE | 是否强制给 session cookie 打 `Secure` |
+| INIT_ADMIN_ID    | 首次启动管理员学号 / 账号                  |
+| INIT_ADMIN_PASS  | 首次启动管理员密码                       |
+
+说明：
+
+* 默认会根据 `APP_URL` 自动判断：`https://` 时开启 `Secure`，`http://` 时关闭
+* 局域网或内网 IP 通过 HTTP 访问时，应保持 `APP_COOKIE_SECURE=false`
 
 ---
 
@@ -130,6 +137,12 @@ ORA_CLIENT_LIB_DIR=/opt/oracle/instantclient
 | ORA_TEMP_TABLESPACE | 业务 schema 临时表空间           |
 | ORA_CLIENT_LIB_DIR | thick mode Oracle Client 库路径 |
 
+Docker Compose 默认方案：
+
+* 应用镜像会从 `ghcr.io/oracle/oraclelinux9-instantclient:19` 拷贝 Instant Client
+* 容器内默认路径为 `/opt/oracle/instantclient`
+* 如需改为自定义库目录，可覆盖 `ORA_CLIENT_LIB_DIR`
+
 ---
 
 # 5. SQLite 配置
@@ -144,7 +157,11 @@ DB_PATH
 DB_PATH=/data/schemaforge.db
 ```
 
-Docker volume 可以挂这里。
+说明：
+
+* 本地开发可使用相对路径，例如 `./data/schemaforge.db`
+* Docker Compose 容器内应使用绝对路径 `/data/schemaforge.db`
+* 宿主机目录建议挂载到 `./data/app`
 
 ---
 

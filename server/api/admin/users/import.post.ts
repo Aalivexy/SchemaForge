@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   if (!file?.data) {
     throw createError({
       statusCode: 400,
-      statusMessage: '请上传 CSV 文件'
+      message: '请上传 CSV 文件'
     })
   }
 

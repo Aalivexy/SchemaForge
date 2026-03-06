@@ -45,7 +45,8 @@ services:
       ORA_USER: ${ORA_USER:-system}
       ORA_PASS: ${ORA_PASS:-123456}
       ORA_CLIENT_LIB_DIR: ${ORA_CLIENT_LIB_DIR:-/opt/oracle/instantclient}
-      DB_PATH: ${DB_PATH:-/data/schemaforge.db}
+      LD_LIBRARY_PATH: ${ORA_CLIENT_LIB_DIR:-/opt/oracle/instantclient}
+      DB_PATH: /data/schemaforge.db
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: ${APP_PORT:-3000}
     user: "1000:1000"
@@ -53,4 +54,3 @@ services:
       - "${APP_PORT:-3000}:${APP_PORT:-3000}"
     volumes:
       - ./data/app:/data
-      - ./vendor/instantclient:/opt/oracle/instantclient:ro

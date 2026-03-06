@@ -28,21 +28,21 @@ export function parseUserCsv(input: string, adminId: string) {
     if (!parsed.success) {
       throw createError({
         statusCode: 400,
-        statusMessage: `CSV 第 ${index + 2} 行格式不合法`
+        message: `CSV 第 ${index + 2} 行格式不合法`
       })
     }
 
     if (parsed.data.id === adminId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'CSV 不允许导入管理员账号'
+        message: 'CSV 不允许导入管理员账号'
       })
     }
 
     if (seen.has(parsed.data.id)) {
       throw createError({
         statusCode: 400,
-        statusMessage: `CSV 中存在重复 ID：${parsed.data.id}`
+        message: `CSV 中存在重复 ID：${parsed.data.id}`
       })
     }
 

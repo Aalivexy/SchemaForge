@@ -8,7 +8,7 @@ export function requireSessionUser(event: H3Event) {
   if (!user) {
     throw createError({
       statusCode: 401,
-      statusMessage: '请先登录'
+      message: '请先登录'
     })
   }
 
@@ -21,7 +21,7 @@ export function requireAdmin(event: H3Event) {
   if (user.role !== 'admin') {
     throw createError({
       statusCode: 403,
-      statusMessage: '仅管理员可执行该操作'
+      message: '仅管理员可执行该操作'
     })
   }
 
@@ -34,7 +34,7 @@ export function requireRegularUser(event: H3Event) {
   if (user.role !== 'user') {
     throw createError({
       statusCode: 403,
-      statusMessage: '仅普通用户可执行该操作'
+      message: '仅普通用户可执行该操作'
     })
   }
 
@@ -47,7 +47,7 @@ export function requireSchemaParam(event: H3Event) {
   if (!schema || !/^[A-Z0-9_]+$/i.test(schema)) {
     throw createError({
       statusCode: 400,
-      statusMessage: '非法 schema 名称'
+      message: '非法 schema 名称'
     })
   }
 
@@ -60,7 +60,7 @@ export function requireUserParam(event: H3Event) {
   if (!id || !/^[a-z0-9]+$/.test(id)) {
     throw createError({
       statusCode: 400,
-      statusMessage: '非法用户 ID'
+      message: '非法用户 ID'
     })
   }
 

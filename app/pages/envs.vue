@@ -11,7 +11,7 @@ else if (sessionUser.role !== 'user') {
   await navigateTo('/admin/users')
 }
 
-const user = computed(() => sessionUser as SessionUser)
+const user = computed<SessionUser | null>(() => sessionUser?.role === 'user' ? sessionUser : null)
 const environments = ref<EnvironmentRecord[]>([])
 const maxPerUser = ref(4)
 const pending = ref(false)
@@ -35,7 +35,9 @@ async function loadEnvironments() {
   }
 }
 
-await loadEnvironments()
+if (user.value) {
+  await loadEnvironments()
+}
 
 async function createEnvironment() {
   try {
@@ -101,7 +103,7 @@ async function resetEnvironment(schema: string) {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div v-if="user" class="space-y-6">
     <section class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
       <div class="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-sm shadow-slate-200/70">
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-amber-600">

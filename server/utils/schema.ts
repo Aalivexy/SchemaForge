@@ -10,7 +10,7 @@ export function assertUserId(id: string) {
   if (!/^[a-z0-9]+$/.test(normalized)) {
     throw createError({
       statusCode: 400,
-      statusMessage: '用户 ID 只能包含小写字母和数字'
+      message: '用户 ID 只能包含小写字母和数字'
     })
   }
 
@@ -38,7 +38,7 @@ export function generateSchemaName(userId: string, prefix: string, suffixLength:
   if (stem.length + suffixLength > 30) {
     throw createError({
       statusCode: 400,
-      statusMessage: '当前用户 ID 超出 Oracle schema 名长度限制'
+      message: '当前用户 ID 超出 Oracle schema 名长度限制'
     })
   }
 

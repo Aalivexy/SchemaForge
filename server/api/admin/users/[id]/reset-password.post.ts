@@ -13,14 +13,14 @@ export default defineEventHandler((event) => {
   if (!targetUser) {
     throw createError({
       statusCode: 404,
-      statusMessage: '用户不存在'
+      message: '用户不存在'
     })
   }
 
   if (targetUser.role === 'admin') {
     throw createError({
       statusCode: 400,
-      statusMessage: '管理员账号不允许在此处重置'
+      message: '管理员账号不允许在此处重置'
     })
   }
 

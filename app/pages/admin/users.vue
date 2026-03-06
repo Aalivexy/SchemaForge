@@ -34,7 +34,9 @@ async function loadUsers() {
   }
 }
 
-await loadUsers()
+if (user?.role === 'admin') {
+  await loadUsers()
+}
 
 function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement
@@ -83,7 +85,7 @@ async function resetPassword(id: string) {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div v-if="user?.role === 'admin'" class="space-y-6">
     <section class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
       <div class="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-sm shadow-slate-200/70">
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-amber-600">

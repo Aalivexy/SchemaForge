@@ -5,6 +5,7 @@ const envSchema = z.object({
   APP_PORT: z.coerce.number().int().positive().default(3000),
   APP_URL: z.string().url().default('http://localhost:3000'),
   APP_SECRET: z.string().min(16).default('schemaforge-dev-secret'),
+  APP_COOKIE_SECURE: z.coerce.boolean().optional(),
   INIT_ADMIN_ID: z.string().regex(/^[a-z0-9]+$/).default('admin'),
   INIT_ADMIN_PASS: z.string().min(6).default('admin123456'),
   DB_PATH: z.string().default('./data/schemaforge.db'),
@@ -62,6 +63,7 @@ export interface AppConfig {
   session: {
     cookieName: string
     ttlMs: number
+    secure: boolean
   }
 }
 
@@ -109,7 +111,8 @@ export function getAppConfig(): AppConfig {
     },
     session: {
       cookieName: 'sf_session',
-      ttlMs: 1000 * 60 * 60 * 24 * 14
+      ttlMs: 1000 * 60 * 60 * 24 * 14,
+      secure: env.APP_COOKIE_SECURE ?? new URL(env.APP_URL).protocol === 'https:'
     }
   }
 

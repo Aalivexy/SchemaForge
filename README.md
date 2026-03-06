@@ -41,6 +41,9 @@ cp .env.example .env
 pnpm dev
 ```
 
+本地开发默认使用 `DB_PATH=./data/schemaforge.db`。
+如果通过局域网 HTTP 地址访问，请保持 `APP_URL` 为 `http://...`，或显式设置 `APP_COOKIE_SECURE=false`，否则浏览器会拒绝带 `Secure` 的 session cookie。
+
 ## Docker Compose
 
 项目提供 `docker-compose.yml`，用于同时启动：
@@ -52,6 +55,8 @@ pnpm dev
 
 - `oracle-data-init` 会在 Oracle 启动前把 `./data/oracle` 修正为 `1000:1000`
 - `schemaforge` 以 `uid 1000` 运行
+- `schemaforge` 容器内的 SQLite 固定写入 `/data/schemaforge.db`，对应宿主机 `./data/app/schemaforge.db`
+- 应用镜像会从 `ghcr.io/oracle/oraclelinux9-instantclient:19` 拷贝 Oracle Instant Client，并在镜像内配置 `ldconfig`
 - 应用镜像使用 multi-stage 构建，运行时只保留生产依赖和 Nuxt 产物
 
-首次部署前请先根据 [docs/env.md](./docs/env.md) 配置 `.env`，并确认应用容器内可用 Oracle Client 库以支持 thick mode。
+首次部署前请先根据 [docs/env.md](./docs/env.md) 配置 `.env`。构建应用镜像时需要能拉取 `ghcr.io/oracle/oraclelinux9-instantclient:19`。

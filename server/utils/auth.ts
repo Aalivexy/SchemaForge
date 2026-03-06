@@ -36,7 +36,7 @@ export function createSessionForUser(event: H3Event, userId: string) {
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production'
+    secure: config.session.secure
   })
 }
 
@@ -49,7 +49,9 @@ export function destroySession(event: H3Event) {
   }
 
   deleteCookie(event, config.session.cookieName, {
-    path: '/'
+    path: '/',
+    sameSite: 'lax',
+    secure: config.session.secure
   })
 }
 

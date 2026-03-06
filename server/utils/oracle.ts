@@ -9,6 +9,11 @@ interface OracleUserRow {
   CREATED: Date | null
 }
 
+interface OracleSessionRow {
+  SID: number
+  'SERIAL#': number
+}
+
 interface UserEnvironment {
   schema: string
   status: string
@@ -19,29 +24,44 @@ interface UserEnvironment {
 }
 
 let oracleClientInitialized = false
+let oracleClientError: Error | null = null
 
 export function initializeOracleClient() {
   if (oracleClientInitialized) {
-    return
+    return !oracleClientError
   }
 
   const config = getAppConfig()
+  oracleClientInitialized = true
 
   try {
-    if (config.oracle.clientLibDir) {
-      oracledb.initOracleClient({ libDir: config.oracle.clientLibDir })
+    if (!config.oracle.clientLibDir) {
+      throw new Error('ORA_CLIENT_LIB_DIR 未配置，Oracle 11g 必须使用 Thick mode')
     }
 
-    oracleClientInitialized = true
+    oracledb.initOracleClient({ libDir: config.oracle.clientLibDir })
+
+    if (oracledb.thin) {
+      throw new Error('node-oracledb 仍处于 Thin mode，无法连接 Oracle 11g')
+    }
+
+    oracleClientError = null
+    return true
   }
   catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    console.warn(`oracle client init skipped: ${message}`)
+    oracleClientError = error instanceof Error ? error : new Error('Unknown error')
+    console.warn(`oracle client init failed: ${oracleClientError.message}`)
+    return false
   }
 }
 
 async function withAdminConnection<T>(handler: (connection: oracledb.Connection) => Promise<T>) {
-  initializeOracleClient()
+  if (!initializeOracleClient()) {
+    throw createError({
+      statusCode: 500,
+      message: `Oracle Thick mode 不可用：${oracleClientError?.message ?? '未知错误'}`
+    })
+  }
   const config = getAppConfig()
 
   const connection = await oracledb.getConnection({
@@ -64,7 +84,7 @@ function assertOracleIdentifier(value: string, label: string) {
   if (!/^[A-Z][A-Z0-9_$#]*$/.test(normalized)) {
     throw createError({
       statusCode: 500,
-      statusMessage: `${label} 配置不合法`
+      message: `${label} 配置不合法`
     })
   }
 
@@ -73,6 +93,10 @@ function assertOracleIdentifier(value: string, label: string) {
 
 function escapeOraclePassword(password: string) {
   return password.replaceAll('"', '""')
+}
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
 }
 
 function buildConnectionInfo(schema: string, password: string) {
@@ -157,7 +181,7 @@ export async function createEnvironment(userId: string) {
   if (existing.length >= config.environment.maxPerUser) {
     throw createError({
       statusCode: 400,
-      statusMessage: `最多只能创建 ${config.environment.maxPerUser} 个环境`
+      message: `最多只能创建 ${config.environment.maxPerUser} 个环境`
     })
   }
 
@@ -176,7 +200,7 @@ export async function createEnvironment(userId: string) {
   if (!schema) {
     throw createError({
       statusCode: 500,
-      statusMessage: '无法生成唯一 schema 名称'
+      message: '无法生成唯一 schema 名称'
     })
   }
 
@@ -192,7 +216,7 @@ export async function ensureOwnedEnvironment(userId: string, schema: string) {
   if (!isOwnedSchema(schema, userId, config.environment.prefix)) {
     throw createError({
       statusCode: 403,
-      statusMessage: '不能操作其他用户的环境'
+      message: '不能操作其他用户的环境'
     })
   }
 
@@ -202,7 +226,7 @@ export async function ensureOwnedEnvironment(userId: string, schema: string) {
   if (!environment) {
     throw createError({
       statusCode: 404,
-      statusMessage: '环境不存在'
+      message: '环境不存在'
     })
   }
 
@@ -211,8 +235,7 @@ export async function ensureOwnedEnvironment(userId: string, schema: string) {
 
 export async function deleteEnvironment(schema: string) {
   await withAdminConnection(async (connection) => {
-    await connection.execute(`DROP USER ${schema} CASCADE`)
-    await connection.commit()
+    await dropUserCascade(connection, schema)
   })
 }
 
@@ -235,4 +258,52 @@ export async function recreateEnvironment(schema: string) {
   await createSchemaWithName(schema, password)
 
   return buildConnectionInfo(schema, password)
+}
+
+async function dropUserCascade(connection: oracledb.Connection, schema: string) {
+  await connection.execute(`ALTER USER ${schema} ACCOUNT LOCK`)
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const sessions = await listUserSessions(connection, schema)
+
+    for (const session of sessions) {
+      await connection.execute(`ALTER SYSTEM KILL SESSION '${session.SID},${session['SERIAL#']}' IMMEDIATE`)
+    }
+
+    if (sessions.length > 0) {
+      await sleep(300)
+    }
+
+    try {
+      await connection.execute(`DROP USER ${schema} CASCADE`)
+      await connection.commit()
+      return
+    }
+    catch (error) {
+      if (!isUserConnectedError(error) || attempt === 3) {
+        throw error
+      }
+    }
+  }
+}
+
+async function listUserSessions(connection: oracledb.Connection, schema: string) {
+  const result = await connection.execute<OracleSessionRow>(`
+    SELECT sid, serial#
+    FROM v$session
+    WHERE username = :schema
+  `, {
+    schema
+  }, {
+    outFormat: oracledb.OUT_FORMAT_OBJECT
+  })
+
+  return result.rows ?? []
+}
+
+function isUserConnectedError(error: unknown) {
+  return typeof error === 'object'
+    && error !== null
+    && 'errorNum' in error
+    && error.errorNum === 1940
 }
