@@ -115,8 +115,7 @@ function fallbackCopyText(value: string) {
 
   try {
     return document.execCommand('copy')
-  }
-  finally {
+  } finally {
     document.body.removeChild(textarea)
   }
 }
@@ -133,16 +132,14 @@ async function copyValue(key: string, value?: string) {
     try {
       await navigator.clipboard.writeText(value)
       copied = true
-    }
-    catch {
+    } catch {
       copied = fallbackCopyText(value)
 
       if (!copied && !selectTextForManualCopy(key, value)) {
         return
       }
     }
-  }
-  else {
+  } else {
     copied = fallbackCopyText(value)
 
     if (!copied && !selectTextForManualCopy(key, value)) {
@@ -157,10 +154,20 @@ async function copyValue(key: string, value?: string) {
 </script>
 
 <template>
-  <UModal :open="open" :dismissible="true" :title="title" @update:open="value => !value && emit('close')">
+  <UModal
+    :open="open"
+    :dismissible="true"
+    :title="title"
+    @update:open="value => !value && emit('close')"
+  >
     <template #body>
       <div class="space-y-4">
-        <textarea ref="manualCopyRef" class="sr-only" aria-hidden="true" tabindex="-1" />
+        <textarea
+          ref="manualCopyRef"
+          class="sr-only"
+          aria-hidden="true"
+          tabindex="-1"
+        />
 
         <UAlert
           :color="hasPassword ? 'warning' : 'primary'"
@@ -180,7 +187,10 @@ async function copyValue(key: string, value?: string) {
               <p class="text-xs uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
                 {{ item.label }}
               </p>
-              <p :ref="bindValueRef(item.key)" class="mt-2 break-all font-mono text-sm text-slate-950 dark:text-white">
+              <p
+                :ref="bindValueRef(item.key)"
+                class="mt-2 break-all font-mono text-sm text-slate-950 dark:text-white"
+              >
                 {{ item.value }}
               </p>
             </div>
@@ -209,7 +219,10 @@ async function copyValue(key: string, value?: string) {
         >
           {{ copiedKey === 'all' ? '已复制全部' : selectedKey === 'all' ? '已选中全部' : '复制全部' }}
         </UButton>
-        <UButton color="primary" @click="emit('close')">
+        <UButton
+          color="primary"
+          @click="emit('close')"
+        >
           我已保存
         </UButton>
       </div>

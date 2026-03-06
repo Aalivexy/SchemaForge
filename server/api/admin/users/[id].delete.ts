@@ -39,8 +39,7 @@ export default defineEventHandler(async (event) => {
       ok: true,
       deletedEnvironmentCount
     }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,

@@ -17,8 +17,7 @@ export default defineEventHandler(async (event) => {
       success: true
     })
     return result
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: user.id,

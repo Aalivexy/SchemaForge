@@ -10,8 +10,7 @@ export default defineEventHandler(async (event) => {
       maxPerUser: getAppConfig().environment.maxPerUser,
       environments: await listUserEnvironments(user.id)
     }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: user.id,

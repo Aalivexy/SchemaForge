@@ -16,8 +16,7 @@ export default defineEventHandler(async (event) => {
       targetId: schema,
       success: true
     })
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: user.id,

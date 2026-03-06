@@ -15,12 +15,10 @@ function stringifyError(error: unknown) {
 
   if (typeof error === 'string') {
     message = error
-  }
-  else {
+  } else {
     try {
       message = JSON.stringify(error)
-    }
-    catch {
+    } catch {
       message = String(error)
     }
   }
@@ -42,8 +40,7 @@ export function writeAuditLog(record: {
 }) {
   try {
     insertAuditLog(record)
-  }
-  catch (error) {
+  } catch (error) {
     console.error('failed to write audit log', error)
   }
 }

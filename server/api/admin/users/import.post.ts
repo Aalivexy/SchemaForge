@@ -48,8 +48,7 @@ export default defineEventHandler(async (event) => {
             .where(eq(users.id, row.id))
             .run()
           updated += 1
-        }
-        else {
+        } else {
           tx.insert(users).values({
             id: row.id,
             role: 'user',
@@ -77,8 +76,7 @@ export default defineEventHandler(async (event) => {
     })
 
     return summary
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,

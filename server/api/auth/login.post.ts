@@ -4,6 +4,7 @@ import { writeAuditLog } from '~~/server/utils/audit'
 import { findUserById } from '~~/server/utils/db'
 import { assertLoginRateLimit, clearFailedLoginAttempts, recordFailedLoginAttempt } from '~~/server/utils/rate-limit'
 import { assertUserId } from '~~/server/utils/schema'
+import { parseValidatedBody } from '~~/server/utils/validation'
 
 const loginSchema = z.object({
   id: z.string().transform(assertUserId),
@@ -11,11 +12,10 @@ const loginSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const payload = loginSchema.parse(await readBody(event))
+  const payload = await parseValidatedBody(event, loginSchema)
   try {
     assertLoginRateLimit(event, payload.id)
-  }
-  catch (error) {
+  } catch (error) {
     writeAuditLog({
       actorId: payload.id,
       action: 'auth.login',

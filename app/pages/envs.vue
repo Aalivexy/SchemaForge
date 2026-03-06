@@ -7,8 +7,7 @@ const sessionUser = await refreshAuthState()
 
 if (!sessionUser) {
   await navigateTo('/login')
-}
-else if (sessionUser.role !== 'user') {
+} else if (sessionUser.role !== 'user') {
   await navigateTo('/admin/users')
 }
 
@@ -93,11 +92,9 @@ async function loadEnvironments() {
     const response = await $fetch<{ environments: EnvironmentRecord[], maxPerUser: number }>('/api/envs')
     environments.value = response.environments
     maxPerUser.value = response.maxPerUser
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '加载环境失败'
-  }
-  finally {
+  } finally {
     pending.value = false
   }
 }
@@ -150,11 +147,9 @@ async function createEnvironment() {
       }
     }
     await loadEnvironments()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '创建环境失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -166,11 +161,9 @@ async function deleteEnvironment(schema: string) {
   try {
     await $fetch(`/api/envs/${schema}`, { method: 'DELETE' })
     await loadEnvironments()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '删除环境失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -191,11 +184,9 @@ async function executeResetPassword(schema: string) {
         sqlplusCommand: buildSqlplusCommand(response.schema, response.connectString, response.password)
       }
     }
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '重置密码失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -217,11 +208,9 @@ async function resetEnvironment(schema: string) {
       }
     }
     await loadEnvironments()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '重置环境失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -236,20 +225,25 @@ async function submitConfirmAction() {
 
   if (type === 'delete') {
     await deleteEnvironment(schema)
-  }
-  else if (type === 'reset') {
+  } else if (type === 'reset') {
     await resetEnvironment(schema)
-  }
-  else {
+  } else {
     await executeResetPassword(schema)
   }
 }
 </script>
 
 <template>
-  <div v-if="user" class="space-y-6">
+  <div
+    v-if="user"
+    class="space-y-6"
+  >
     <div class="grid gap-4 md:grid-cols-3">
-      <UCard v-for="card in summaryCards" :key="card.label" variant="subtle">
+      <UCard
+        v-for="card in summaryCards"
+        :key="card.label"
+        variant="subtle"
+      >
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -261,7 +255,10 @@ async function submitConfirmAction() {
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <UIcon :name="card.icon" class="size-5" />
+            <UIcon
+              :name="card.icon"
+              class="size-5"
+            />
           </div>
         </div>
       </UCard>
@@ -401,10 +398,17 @@ async function submitConfirmAction() {
 
       <template #footer>
         <div class="flex w-full justify-end gap-3">
-          <UButton color="neutral" variant="soft" @click="confirmOpen = false">
+          <UButton
+            color="neutral"
+            variant="soft"
+            @click="confirmOpen = false"
+          >
             取消
           </UButton>
-          <UButton color="error" @click="submitConfirmAction">
+          <UButton
+            color="error"
+            @click="submitConfirmAction"
+          >
             {{ confirmAction?.type === 'delete' ? '确认删除' : confirmAction?.type === 'reset' ? '确认重置' : '确认重置密码' }}
           </UButton>
         </div>

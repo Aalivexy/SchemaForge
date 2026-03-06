@@ -169,6 +169,11 @@ export function deleteSession(tokenHash: string) {
   database.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run()
 }
 
+export function deleteSessionsByUserId(userId: string) {
+  const database = getDb()
+  database.delete(sessions).where(eq(sessions.userId, userId)).run()
+}
+
 export function findSessionUser(tokenHash: string) {
   const database = getDb()
 
@@ -219,13 +224,7 @@ export function ensureAdminUser(passwordHash: string) {
   }
 
   if (existing.role !== 'admin') {
-    database.update(users)
-      .set({
-        role: 'admin',
-        updatedAt: Date.now()
-      })
-      .where(eq(users.id, config.admin.id))
-      .run()
+    throw new Error(`INIT_ADMIN_ID=${config.admin.id} 已存在且不是管理员账号，请更换 INIT_ADMIN_ID 或手动修复数据库中的用户角色`)
   }
 }
 

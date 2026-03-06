@@ -7,8 +7,7 @@ const user = await refreshAuthState()
 
 if (!user) {
   await navigateTo('/login')
-}
-else if (user.role !== 'admin') {
+} else if (user.role !== 'admin') {
   await navigateTo('/envs')
 }
 
@@ -82,11 +81,9 @@ async function loadUsers() {
   try {
     const response = await $fetch<{ users: PlatformUser[] }>('/api/admin/users')
     users.value = response.users
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '加载用户失败'
-  }
-  finally {
+  } finally {
     loading.value = false
   }
 }
@@ -111,11 +108,9 @@ async function createUser() {
     createForm.id = ''
     createForm.password = ''
     await loadUsers()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '创建用户失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -140,11 +135,9 @@ async function importCsv() {
 
     selectedFile.value = null
     await loadUsers()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '导入失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -173,11 +166,9 @@ async function submitEdit() {
 
     editOpen.value = false
     await loadUsers()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '更新用户失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -190,11 +181,9 @@ async function resetPassword(id: string) {
     passwordSecret.value = await $fetch<PlatformPasswordReset>(`/api/admin/users/${id}/reset-password`, {
       method: 'POST'
     })
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '重置密码失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
@@ -214,18 +203,19 @@ async function deleteUser() {
 
     deleteOpen.value = false
     await loadUsers()
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '删除用户失败'
-  }
-  finally {
+  } finally {
     actionPending.value = ''
   }
 }
 </script>
 
 <template>
-  <div v-if="user?.role === 'admin'" class="space-y-6">
+  <div
+    v-if="user?.role === 'admin'"
+    class="space-y-6"
+  >
     <div class="grid gap-4 md:grid-cols-3">
       <UCard variant="subtle">
         <div class="flex items-start justify-between gap-4">
@@ -239,7 +229,10 @@ async function deleteUser() {
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <UIcon name="i-lucide-users-round" class="size-5" />
+            <UIcon
+              name="i-lucide-users-round"
+              class="size-5"
+            />
           </div>
         </div>
       </UCard>
@@ -256,7 +249,10 @@ async function deleteUser() {
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <UIcon name="i-lucide-shield-check" class="size-5" />
+            <UIcon
+              name="i-lucide-shield-check"
+              class="size-5"
+            />
           </div>
         </div>
       </UCard>
@@ -273,7 +269,10 @@ async function deleteUser() {
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <UIcon name="i-lucide-upload" class="size-5" />
+            <UIcon
+              name="i-lucide-upload"
+              class="size-5"
+            />
           </div>
         </div>
       </UCard>
@@ -291,12 +290,12 @@ async function deleteUser() {
       <div class="space-y-6">
         <UCard>
           <template #header>
-          <div>
-            <h2 class="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-              新建用户
-            </h2>
-          </div>
-        </template>
+            <div>
+              <h2 class="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+                新建用户
+              </h2>
+            </div>
+          </template>
 
           <div class="space-y-4">
             <div>
@@ -334,7 +333,7 @@ async function deleteUser() {
             <div>
               <h2 class="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
                 批量导入
-            </h2>
+              </h2>
             </div>
           </template>
 
@@ -348,7 +347,12 @@ async function deleteUser() {
 
           <template #footer>
             <div class="flex flex-wrap gap-2">
-              <UButton color="primary" icon="i-lucide-upload" :loading="actionPending === 'import'" @click="importCsv">
+              <UButton
+                color="primary"
+                icon="i-lucide-upload"
+                :loading="actionPending === 'import'"
+                @click="importCsv"
+              >
                 上传并导入
               </UButton>
             </div>
@@ -388,7 +392,10 @@ async function deleteUser() {
           </template>
 
           <template #role-cell="{ row }">
-            <UBadge :color="row.original.role === 'admin' ? 'neutral' : 'success'" variant="soft">
+            <UBadge
+              :color="row.original.role === 'admin' ? 'neutral' : 'success'"
+              variant="soft"
+            >
               {{ row.original.role }}
             </UBadge>
           </template>
@@ -446,7 +453,10 @@ async function deleteUser() {
         <div class="space-y-4">
           <div>
             <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">用户 ID</label>
-            <UInput v-model="editForm.id" disabled />
+            <UInput
+              v-model="editForm.id"
+              disabled
+            />
           </div>
 
           <div>
@@ -462,10 +472,18 @@ async function deleteUser() {
 
       <template #footer>
         <div class="flex w-full justify-end gap-3">
-          <UButton color="neutral" variant="soft" @click="editOpen = false">
+          <UButton
+            color="neutral"
+            variant="soft"
+            @click="editOpen = false"
+          >
             取消
           </UButton>
-          <UButton color="primary" :loading="Boolean(editUserId) && actionPending === `edit:${editUserId}`" @click="submitEdit">
+          <UButton
+            color="primary"
+            :loading="Boolean(editUserId) && actionPending === `edit:${editUserId}`"
+            @click="submitEdit"
+          >
             保存
           </UButton>
         </div>
@@ -488,10 +506,18 @@ async function deleteUser() {
 
       <template #footer>
         <div class="flex w-full justify-end gap-3">
-          <UButton color="neutral" variant="soft" @click="deleteOpen = false">
+          <UButton
+            color="neutral"
+            variant="soft"
+            @click="deleteOpen = false"
+          >
             取消
           </UButton>
-          <UButton color="error" :loading="Boolean(deleteUserId) && actionPending === `delete:${deleteUserId}`" @click="deleteUser">
+          <UButton
+            color="error"
+            :loading="Boolean(deleteUserId) && actionPending === `delete:${deleteUserId}`"
+            @click="deleteUser"
+          >
             确认删除
           </UButton>
         </div>

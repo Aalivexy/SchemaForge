@@ -5,11 +5,9 @@ const user = await refreshAuthState()
 
 if (!user) {
   await navigateTo('/login')
-}
-else if (user.role === 'admin') {
+} else if (user.role === 'admin') {
   await navigateTo('/admin/users')
-}
-else {
+} else {
   await navigateTo('/envs')
 }
 </script>

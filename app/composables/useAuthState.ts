@@ -6,8 +6,7 @@ export function useAuthState() {
   async function refreshAuthState() {
     try {
       user.value = await $fetch<SessionUser>('/api/auth/me')
-    }
-    catch {
+    } catch {
       user.value = null
     }
 
@@ -26,8 +25,7 @@ export function useAuthState() {
   async function logout() {
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
-    }
-    finally {
+    } finally {
       user.value = null
       await navigateTo('/login')
     }

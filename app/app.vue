@@ -93,8 +93,7 @@ function syncRememberedPassword(nextPassword: string) {
         rememberPassword: true
       }))
     }
-  }
-  catch {
+  } catch {
     localStorage.removeItem(LOGIN_STORAGE_KEY)
   }
 }
@@ -126,11 +125,9 @@ async function submitOwnPasswordChange() {
     syncRememberedPassword(passwordForm.newPassword)
     passwordModalOpen.value = false
     resetPasswordForm()
-  }
-  catch (error) {
+  } catch (error) {
     passwordError.value = error instanceof Error ? error.message : '修改密码失败'
-  }
-  finally {
+  } finally {
     passwordPending.value = false
   }
 }
@@ -167,13 +164,22 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
 <template>
   <UApp>
     <div class="min-h-screen">
-      <div v-if="showShell" class="min-h-screen">
+      <div
+        v-if="showShell"
+        class="min-h-screen"
+      >
         <header class="border-b border-default bg-default/75 backdrop-blur">
           <div class="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-4">
-              <NuxtLink to="/" class="flex min-w-0 items-center gap-3">
+              <NuxtLink
+                to="/"
+                class="flex min-w-0 items-center gap-3"
+              >
                 <div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <UIcon name="i-simple-icons-nuxt" class="size-4" />
+                  <UIcon
+                    name="i-simple-icons-nuxt"
+                    class="size-4"
+                  />
                 </div>
 
                 <div class="min-w-0">
@@ -189,7 +195,10 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
               <div class="hidden h-6 w-px bg-default lg:block" />
 
               <div class="hidden min-w-0 items-center gap-2 lg:flex">
-                <UIcon :name="shellMeta.icon" class="size-4 text-muted" />
+                <UIcon
+                  :name="shellMeta.icon"
+                  class="size-4 text-muted"
+                />
                 <h1 class="truncate text-lg font-semibold text-highlighted">
                   {{ shellMeta.title }}
                 </h1>
@@ -198,21 +207,29 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
 
             <div class="flex shrink-0 items-center gap-2">
               <div class="flex min-w-0 items-center gap-2 rounded-lg border border-default bg-elevated/40 px-2.5 py-1.5 lg:hidden">
-                <UIcon :name="shellMeta.icon" class="size-4 text-muted" />
+                <UIcon
+                  :name="shellMeta.icon"
+                  class="size-4 text-muted"
+                />
                 <span class="truncate text-sm font-medium text-highlighted">{{ shellMeta.title }}</span>
               </div>
 
-              <UColorModeButton color="neutral" variant="ghost" />
+              <UColorModeButton
+                color="neutral"
+                variant="ghost"
+              />
 
-              <UDropdownMenu :items="userMenuItems" :content="{ align: 'end', sideOffset: 8 }">
+              <UDropdownMenu
+                :items="userMenuItems"
+                :content="{ align: 'end', sideOffset: 8 }"
+              >
                 <UButton
                   color="neutral"
                   variant="ghost"
                   :label="user?.id"
                   icon="i-lucide-chevrons-up-down"
                   class="max-w-[220px]"
-                >
-                </UButton>
+                />
               </UDropdownMenu>
             </div>
           </div>
@@ -275,10 +292,17 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
 
           <template #footer>
             <div class="flex w-full justify-end gap-3">
-              <UButton color="neutral" variant="soft" @click="passwordModalOpen = false">
+              <UButton
+                color="neutral"
+                variant="soft"
+                @click="passwordModalOpen = false"
+              >
                 取消
               </UButton>
-              <UButton :loading="passwordPending" @click="submitOwnPasswordChange">
+              <UButton
+                :loading="passwordPending"
+                @click="submitOwnPasswordChange"
+              >
                 保存新密码
               </UButton>
             </div>
@@ -286,7 +310,10 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
         </UModal>
       </div>
 
-      <div v-else class="min-h-screen">
+      <div
+        v-else
+        class="min-h-screen"
+      >
         <NuxtPage />
       </div>
     </div>

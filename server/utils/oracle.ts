@@ -10,7 +10,7 @@ interface OracleUserRow {
 }
 
 interface OracleSessionRow {
-  SID: number
+  'SID': number
   'SERIAL#': number
 }
 
@@ -25,6 +25,7 @@ interface UserEnvironment {
 
 let oracleClientInitialized = false
 let oracleClientError: Error | null = null
+const environmentCreateLocks = new Map<string, Promise<void>>()
 
 export function initializeOracleClient() {
   if (oracleClientInitialized) {
@@ -47,8 +48,7 @@ export function initializeOracleClient() {
 
     oracleClientError = null
     return true
-  }
-  catch (error) {
+  } catch (error) {
     oracleClientError = error instanceof Error ? error : new Error('Unknown error')
     console.warn(`oracle client init failed: ${oracleClientError.message}`)
     return false
@@ -72,8 +72,7 @@ async function withAdminConnection<T>(handler: (connection: oracledb.Connection)
 
   try {
     return await handler(connection)
-  }
-  finally {
+  } finally {
     await connection.close()
   }
 }
@@ -175,39 +174,41 @@ export async function listUserEnvironments(userId: string): Promise<UserEnvironm
 }
 
 export async function createEnvironment(userId: string) {
-  const config = getAppConfig()
-  const existing = await listUserEnvironments(userId)
+  return withEnvironmentCreateLock(userId, async () => {
+    const config = getAppConfig()
+    const existing = await listUserEnvironments(userId)
 
-  if (existing.length >= config.environment.maxPerUser) {
-    throw createError({
-      statusCode: 400,
-      message: `最多只能创建 ${config.environment.maxPerUser} 个环境`
-    })
-  }
-
-  const existingNames = new Set(existing.map((item: UserEnvironment) => item.schema))
-  let schema = ''
-
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const candidate = generateSchemaName(userId, config.environment.prefix, config.environment.suffixLength)
-
-    if (!existingNames.has(candidate)) {
-      schema = candidate
-      break
+    if (existing.length >= config.environment.maxPerUser) {
+      throw createError({
+        statusCode: 400,
+        message: `最多只能创建 ${config.environment.maxPerUser} 个环境`
+      })
     }
-  }
 
-  if (!schema) {
-    throw createError({
-      statusCode: 500,
-      message: '无法生成唯一 schema 名称'
-    })
-  }
+    const existingNames = new Set(existing.map((item: UserEnvironment) => item.schema))
+    let schema = ''
 
-  const password = generateSecret(config.environment.passwordLength)
-  await createSchemaWithName(schema, password)
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const candidate = generateSchemaName(userId, config.environment.prefix, config.environment.suffixLength)
 
-  return buildConnectionInfo(schema, password)
+      if (!existingNames.has(candidate)) {
+        schema = candidate
+        break
+      }
+    }
+
+    if (!schema) {
+      throw createError({
+        statusCode: 500,
+        message: '无法生成唯一 schema 名称'
+      })
+    }
+
+    const password = generateSecret(config.environment.passwordLength)
+    await createSchemaWithName(schema, password)
+
+    return buildConnectionInfo(schema, password)
+  })
 }
 
 export async function ensureOwnedEnvironment(userId: string, schema: string) {
@@ -288,8 +289,7 @@ async function dropUserCascade(connection: oracledb.Connection, schema: string) 
       await connection.execute(`DROP USER ${schema} CASCADE`)
       await connection.commit()
       return
-    }
-    catch (error) {
+    } catch (error) {
       if (!isUserConnectedError(error) || attempt === 3) {
         throw error
       }
@@ -316,4 +316,22 @@ function isUserConnectedError(error: unknown) {
     && error !== null
     && 'errorNum' in error
     && error.errorNum === 1940
+}
+
+async function withEnvironmentCreateLock<T>(userId: string, handler: () => Promise<T>) {
+  const previous = environmentCreateLocks.get(userId) ?? Promise.resolve()
+  const current = previous
+    .catch(() => undefined)
+    .then(handler)
+  const cleanup = current.then(() => undefined, () => undefined)
+
+  environmentCreateLocks.set(userId, cleanup)
+
+  try {
+    return await current
+  } finally {
+    if (environmentCreateLocks.get(userId) === cleanup) {
+      environmentCreateLocks.delete(userId)
+    }
+  }
 }

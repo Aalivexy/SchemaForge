@@ -1,6 +1,6 @@
 import { hashPassword } from '~~/server/utils/auth'
 import { logServerError, toPublicError, writeAuditLog } from '~~/server/utils/audit'
-import { findUserById, updateUserPassword } from '~~/server/utils/db'
+import { deleteSessionsByUserId, findUserById, updateUserPassword } from '~~/server/utils/db'
 import { requireAdmin, requireUserParam } from '~~/server/utils/guards'
 import { generateSecret } from '~~/server/utils/schema'
 import { getAppConfig } from '~~/server/utils/config'
@@ -27,6 +27,7 @@ export default defineEventHandler((event) => {
   try {
     const password = generateSecret(getAppConfig().environment.passwordLength)
     updateUserPassword(targetUser.id, hashPassword(password))
+    deleteSessionsByUserId(targetUser.id)
 
     writeAuditLog({
       actorId: actor.id,
@@ -40,8 +41,7 @@ export default defineEventHandler((event) => {
       id: targetUser.id,
       password
     }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,

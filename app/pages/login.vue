@@ -33,8 +33,7 @@ onMounted(() => {
       form.password = saved.password ?? ''
       rememberPassword.value = true
     }
-  }
-  catch {
+  } catch {
     localStorage.removeItem(LOGIN_STORAGE_KEY)
   }
 })
@@ -55,17 +54,14 @@ async function submit() {
         password: form.password,
         rememberPassword: true
       }))
-    }
-    else {
+    } else {
       localStorage.removeItem(LOGIN_STORAGE_KEY)
     }
 
     await navigateTo(sessionUser.role === 'admin' ? '/admin/users' : '/envs')
-  }
-  catch (error) {
+  } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '登录失败'
-  }
-  finally {
+  } finally {
     pending.value = false
   }
 }
@@ -73,14 +69,20 @@ async function submit() {
 
 <template>
   <div class="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-10 sm:px-6">
-    <form class="w-full" @submit.prevent="submit">
+    <form
+      class="w-full"
+      @submit.prevent="submit"
+    >
       <UCard>
         <template #header>
           <div class="space-y-5">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <UIcon name="i-simple-icons-nuxt" class="h-4 w-4" />
+                  <UIcon
+                    name="i-simple-icons-nuxt"
+                    class="h-4 w-4"
+                  />
                 </div>
 
                 <div>
@@ -93,7 +95,10 @@ async function submit() {
                 </div>
               </div>
 
-              <UColorModeButton color="neutral" variant="ghost" />
+              <UColorModeButton
+                color="neutral"
+                variant="ghost"
+              />
             </div>
 
             <div>

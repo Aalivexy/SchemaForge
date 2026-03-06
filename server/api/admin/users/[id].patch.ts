@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { hashPassword } from '~~/server/utils/auth'
 import { logServerError, toPublicError, writeAuditLog } from '~~/server/utils/audit'
-import { findUserById, updatePlatformUser } from '~~/server/utils/db'
+import { deleteSessionsByUserId, findUserById, updatePlatformUser } from '~~/server/utils/db'
 import { requireAdmin, requireUserParam } from '~~/server/utils/guards'
+import { parseValidatedBody } from '~~/server/utils/validation'
 
 const updateUserSchema = z.object({
   password: z.string().min(1, '密码不能为空')
@@ -11,7 +12,7 @@ const updateUserSchema = z.object({
 export default defineEventHandler(async (event) => {
   const actor = requireAdmin(event)
   const targetUserId = requireUserParam(event)
-  const payload = updateUserSchema.parse(await readBody(event))
+  const payload = await parseValidatedBody(event, updateUserSchema)
   const targetUser = findUserById(targetUserId)
 
   if (!targetUser) {
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event) => {
       id: targetUserId,
       passwordHash: hashPassword(payload.password)
     })
+    deleteSessionsByUserId(targetUserId)
 
     writeAuditLog({
       actorId: actor.id,
@@ -43,8 +45,7 @@ export default defineEventHandler(async (event) => {
     })
 
     return { ok: true }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,

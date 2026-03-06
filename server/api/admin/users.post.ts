@@ -5,6 +5,7 @@ import { createPlatformUser, findUserById } from '~~/server/utils/db'
 import { getAppConfig } from '~~/server/utils/config'
 import { requireAdmin } from '~~/server/utils/guards'
 import { assertUserId } from '~~/server/utils/schema'
+import { parseValidatedBody } from '~~/server/utils/validation'
 
 const createUserSchema = z.object({
   id: z.string().transform(assertUserId),
@@ -13,7 +14,7 @@ const createUserSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const actor = requireAdmin(event)
-  const payload = createUserSchema.parse(await readBody(event))
+  const payload = await parseValidatedBody(event, createUserSchema)
   const config = getAppConfig()
 
   if (payload.id === config.admin.id) {
@@ -46,8 +47,7 @@ export default defineEventHandler(async (event) => {
     })
 
     return { ok: true }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,

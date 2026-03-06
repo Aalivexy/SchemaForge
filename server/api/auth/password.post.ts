@@ -1,8 +1,9 @@
 import { z } from 'zod'
-import { hashPassword, verifyPassword } from '~~/server/utils/auth'
+import { createSessionForUser, hashPassword, verifyPassword } from '~~/server/utils/auth'
 import { logServerError, toPublicError, writeAuditLog } from '~~/server/utils/audit'
-import { findUserById, updateUserPassword } from '~~/server/utils/db'
+import { deleteSessionsByUserId, findUserById, updateUserPassword } from '~~/server/utils/db'
 import { requireSessionUser } from '~~/server/utils/guards'
+import { parseValidatedBody } from '~~/server/utils/validation'
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, '请输入当前密码'),
@@ -11,7 +12,7 @@ const changePasswordSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const actor = requireSessionUser(event)
-  const payload = changePasswordSchema.parse(await readBody(event))
+  const payload = await parseValidatedBody(event, changePasswordSchema)
   const user = findUserById(actor.id)
 
   if (!user) {
@@ -46,6 +47,8 @@ export default defineEventHandler(async (event) => {
 
   try {
     updateUserPassword(actor.id, hashPassword(payload.newPassword))
+    deleteSessionsByUserId(actor.id)
+    createSessionForUser(event, actor.id)
 
     writeAuditLog({
       actorId: actor.id,
@@ -58,8 +61,7 @@ export default defineEventHandler(async (event) => {
     return {
       ok: true
     }
-  }
-  catch (error) {
+  } catch (error) {
     logServerError({
       event,
       actorId: actor.id,
