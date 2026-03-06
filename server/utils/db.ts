@@ -222,7 +222,6 @@ export function ensureAdminUser(passwordHash: string) {
     database.update(users)
       .set({
         role: 'admin',
-        passwordHash,
         updatedAt: Date.now()
       })
       .where(eq(users.id, config.admin.id))

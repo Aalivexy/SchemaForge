@@ -20,13 +20,14 @@ INIT_ADMIN_PASS
 | APP_SECRET       | session / cookie 加密              |
 | APP_COOKIE_SECURE | 是否强制给 session cookie 打 `Secure` |
 | INIT_ADMIN_ID    | 首次启动管理员学号 / 账号                  |
-| INIT_ADMIN_PASS  | 首次启动管理员密码                       |
+| INIT_ADMIN_PASS  | 首次初始化管理员密码                      |
 
 说明：
 
 * 默认会根据 `APP_URL` 自动判断：`https://` 时开启 `Secure`，`http://` 时关闭
 * 局域网或内网 IP 通过 HTTP 访问时，应保持 `APP_COOKIE_SECURE=false`
 * `APP_SECRET` 和 `INIT_ADMIN_PASS` 没有安全默认值，必须显式填写
+* `INIT_ADMIN_PASS` 仅在管理员账号不存在时使用一次，后续应通过页面修改管理员密码
 
 ---
 
@@ -61,6 +62,7 @@ ORA_PASS=<required>
   * 查询用户
   * 修改 quota
 * `ORA_PASS` 没有默认值，必须显式填写
+* 使用 `docker compose` 时，`ORA_PASS` 也会作为 `oracle-xe-11g` 的初始化密码注入 `ORACLE_PASSWORD`
 
 ---
 

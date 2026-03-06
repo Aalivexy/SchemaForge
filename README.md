@@ -36,6 +36,8 @@ cp .env.example .env
 ```
 
 请先手动填写 `.env` 中留空的敏感配置，至少包括 `APP_SECRET`、`INIT_ADMIN_PASS` 和 `ORA_PASS`。
+使用 `docker compose` 时，`ORA_PASS` 会同时作为 Oracle 容器初始化密码和 SchemaForge 的管理员连接密码。
+`INIT_ADMIN_PASS` 只用于首次创建管理员账号，后续管理员密码应在页面内修改。
 
 3. 启动开发服务器
 

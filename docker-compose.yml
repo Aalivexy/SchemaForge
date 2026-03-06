@@ -17,11 +17,11 @@ services:
     ports:
       - "1521:1521"
     environment:
-      ORACLE_PASSWORD: "123456"
+      ORACLE_PASSWORD: ${ORA_PASS:?ORA_PASS is required}
     volumes:
       - ./data/oracle:/u01/app/oracle/oradata
     healthcheck:
-      test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -s system/123456@//localhost:1521/XE | grep -q 1"]
+      test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -s system/$$ORACLE_PASSWORD@//localhost:1521/XE | grep -q 1"]
       interval: 30s
       timeout: 10s
       retries: 10
@@ -43,7 +43,7 @@ services:
       ORA_PORT: ${ORA_PORT:-1521}
       ORA_SERVICE: ${ORA_SERVICE:-XE}
       ORA_USER: ${ORA_USER:-system}
-      ORA_PASS: ${ORA_PASS:-123456}
+      ORA_PASS: ${ORA_PASS:?ORA_PASS is required}
       ORA_CLIENT_LIB_DIR: ${ORA_CLIENT_LIB_DIR:-/opt/oracle/instantclient}
       LD_LIBRARY_PATH: ${ORA_CLIENT_LIB_DIR:-/opt/oracle/instantclient}
       DB_PATH: /data/schemaforge.db

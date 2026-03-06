@@ -13,7 +13,7 @@ const envSchema = z.object({
   ORA_PORT: z.coerce.number().int().positive().default(1521),
   ORA_SERVICE: z.string().default('XE'),
   ORA_USER: z.string().default('system'),
-  ORA_PASS: z.string().min(1),
+  ORA_PASS: z.string().trim().min(1, 'ORA_PASS is required'),
   ORA_PUB_HOST: z.string().default('localhost'),
   ORA_PUB_PORT: z.coerce.number().int().positive().default(1521),
   ORA_PUB_SERVICE: z.string().default('XE'),
