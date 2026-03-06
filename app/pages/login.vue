@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { user, login, refreshAuthState } = useAuthState()
+const { login, refreshAuthState } = useAuthState()
 
 const existingUser = await refreshAuthState()
 
