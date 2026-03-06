@@ -1,8 +1,19 @@
 services:
+  oracle-data-init:
+    image: alpine:3.21
+    container_name: oracle-data-init
+    command: ["sh", "-c", "mkdir -p /data && chown -R 1000:1000 /data"]
+    volumes:
+      - ./data/oracle:/data
+    restart: "no"
+
   oracle-xe-11g:
     image: gvenzl/oracle-xe:11
     container_name: oracle-xe-11g
     restart: unless-stopped
+    depends_on:
+      oracle-data-init:
+        condition: service_completed_successfully
     ports:
       - "1521:1521"
     environment:
@@ -37,6 +48,7 @@ services:
       DB_PATH: ${DB_PATH:-/data/schemaforge.db}
       NITRO_HOST: 0.0.0.0
       NITRO_PORT: ${APP_PORT:-3000}
+    user: "1000:1000"
     ports:
       - "${APP_PORT:-3000}:${APP_PORT:-3000}"
     volumes:

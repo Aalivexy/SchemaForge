@@ -48,4 +48,10 @@ pnpm dev
 - `oracle-xe-11g`
 - `schemaforge`
 
+其中：
+
+- `oracle-data-init` 会在 Oracle 启动前把 `./data/oracle` 修正为 `1000:1000`
+- `schemaforge` 以 `uid 1000` 运行
+- 应用镜像使用 multi-stage 构建，运行时只保留生产依赖和 Nuxt 产物
+
 首次部署前请先根据 [docs/env.md](./docs/env.md) 配置 `.env`，并确认应用容器内可用 Oracle Client 库以支持 thick mode。
