@@ -1,0 +1,44 @@
+services:
+  oracle-xe-11g:
+    image: gvenzl/oracle-xe:11
+    container_name: oracle-xe-11g
+    restart: unless-stopped
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: "123456"
+    volumes:
+      - ./data/oracle:/u01/app/oracle/oradata
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -s system/123456@//localhost:1521/XE | grep -q 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  schemaforge:
+    build:
+      context: .
+    container_name: schemaforge
+    restart: unless-stopped
+    depends_on:
+      oracle-xe-11g:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      APP_PORT: ${APP_PORT:-3000}
+      ORA_HOST: ${ORA_HOST:-oracle-xe-11g}
+      ORA_PORT: ${ORA_PORT:-1521}
+      ORA_SERVICE: ${ORA_SERVICE:-XE}
+      ORA_USER: ${ORA_USER:-system}
+      ORA_PASS: ${ORA_PASS:-123456}
+      ORA_CLIENT_LIB_DIR: ${ORA_CLIENT_LIB_DIR:-/opt/oracle/instantclient}
+      DB_PATH: ${DB_PATH:-/data/schemaforge.db}
+      NITRO_HOST: 0.0.0.0
+      NITRO_PORT: ${APP_PORT:-3000}
+    ports:
+      - "${APP_PORT:-3000}:${APP_PORT:-3000}"
+    volumes:
+      - ./data/app:/data
+      - ./vendor/instantclient:/opt/oracle/instantclient:ro

@@ -1,0 +1,238 @@
+import oracledb from 'oracledb'
+import { createError } from 'h3'
+import { generateSchemaName, generateSecret, isOwnedSchema } from './schema'
+import { getAppConfig } from './config'
+
+interface OracleUserRow {
+  USERNAME: string
+  ACCOUNT_STATUS: string
+  CREATED: Date | null
+}
+
+interface UserEnvironment {
+  schema: string
+  status: string
+  createdAt: string | null
+  quotaMb: number
+  connectString: string
+  jdbcUrl: string
+}
+
+let oracleClientInitialized = false
+
+export function initializeOracleClient() {
+  if (oracleClientInitialized) {
+    return
+  }
+
+  const config = getAppConfig()
+
+  try {
+    if (config.oracle.clientLibDir) {
+      oracledb.initOracleClient({ libDir: config.oracle.clientLibDir })
+    }
+
+    oracleClientInitialized = true
+  }
+  catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error'
+    console.warn(`oracle client init skipped: ${message}`)
+  }
+}
+
+async function withAdminConnection<T>(handler: (connection: oracledb.Connection) => Promise<T>) {
+  initializeOracleClient()
+  const config = getAppConfig()
+
+  const connection = await oracledb.getConnection({
+    user: config.oracle.user,
+    password: config.oracle.password,
+    connectString: `//${config.oracle.host}:${config.oracle.port}/${config.oracle.service}`
+  })
+
+  try {
+    return await handler(connection)
+  }
+  finally {
+    await connection.close()
+  }
+}
+
+function assertOracleIdentifier(value: string, label: string) {
+  const normalized = value.toUpperCase()
+
+  if (!/^[A-Z][A-Z0-9_$#]*$/.test(normalized)) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: `${label} 配置不合法`
+    })
+  }
+
+  return normalized
+}
+
+function escapeOraclePassword(password: string) {
+  return password.replaceAll('"', '""')
+}
+
+function buildConnectionInfo(schema: string, password: string) {
+  const config = getAppConfig()
+  const connectString = `//${config.oracle.publicHost}:${config.oracle.publicPort}/${config.oracle.publicService}`
+
+  return {
+    schema,
+    password,
+    connectString,
+    jdbcUrl: `jdbc:oracle:thin:@${connectString}`
+  }
+}
+
+async function createSchemaWithName(schema: string, password: string) {
+  const config = getAppConfig()
+  const tablespace = assertOracleIdentifier(config.oracle.tablespace, 'ORA_TABLESPACE')
+  const tempTablespace = assertOracleIdentifier(config.oracle.tempTablespace, 'ORA_TEMP_TABLESPACE')
+
+  await withAdminConnection(async (connection) => {
+    const escapedPassword = escapeOraclePassword(password)
+
+    await connection.execute(`
+      CREATE USER ${schema}
+      IDENTIFIED BY "${escapedPassword}"
+      DEFAULT TABLESPACE ${tablespace}
+      TEMPORARY TABLESPACE ${tempTablespace}
+      QUOTA ${config.environment.quotaMb}M ON ${tablespace}
+      ACCOUNT UNLOCK
+    `)
+
+    for (const statement of [
+      `GRANT CREATE SESSION TO ${schema}`,
+      `GRANT CREATE TABLE TO ${schema}`,
+      `GRANT CREATE VIEW TO ${schema}`,
+      `GRANT CREATE SEQUENCE TO ${schema}`,
+      `GRANT CREATE PROCEDURE TO ${schema}`,
+      `GRANT CREATE TRIGGER TO ${schema}`,
+      `GRANT CREATE TYPE TO ${schema}`,
+      `GRANT CREATE SYNONYM TO ${schema}`,
+      `GRANT CREATE CLUSTER TO ${schema}`,
+      `GRANT CREATE MATERIALIZED VIEW TO ${schema}`
+    ]) {
+      await connection.execute(statement)
+    }
+
+    await connection.commit()
+  })
+}
+
+export async function listUserEnvironments(userId: string): Promise<UserEnvironment[]> {
+  const config = getAppConfig()
+  const schemaStem = `${config.environment.prefix}${userId.toUpperCase()}\\_`
+
+  const result = await withAdminConnection(async (connection) => {
+    return await connection.execute<OracleUserRow>(`
+      SELECT username, account_status, created
+      FROM dba_users
+      WHERE username LIKE :pattern ESCAPE '\\'
+      ORDER BY username
+    `, {
+      pattern: `${schemaStem}%`
+    }, {
+      outFormat: oracledb.OUT_FORMAT_OBJECT
+    })
+  })
+
+  return (result.rows ?? []).map((row: OracleUserRow) => ({
+    schema: row.USERNAME,
+    status: row.ACCOUNT_STATUS,
+    createdAt: row.CREATED ? row.CREATED.toISOString() : null,
+    quotaMb: config.environment.quotaMb,
+    connectString: `//${config.oracle.publicHost}:${config.oracle.publicPort}/${config.oracle.publicService}`,
+    jdbcUrl: `jdbc:oracle:thin:@//${config.oracle.publicHost}:${config.oracle.publicPort}/${config.oracle.publicService}`
+  }))
+}
+
+export async function createEnvironment(userId: string) {
+  const config = getAppConfig()
+  const existing = await listUserEnvironments(userId)
+
+  if (existing.length >= config.environment.maxPerUser) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `最多只能创建 ${config.environment.maxPerUser} 个环境`
+    })
+  }
+
+  const existingNames = new Set(existing.map((item: UserEnvironment) => item.schema))
+  let schema = ''
+
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const candidate = generateSchemaName(userId, config.environment.prefix, config.environment.suffixLength)
+
+    if (!existingNames.has(candidate)) {
+      schema = candidate
+      break
+    }
+  }
+
+  if (!schema) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: '无法生成唯一 schema 名称'
+    })
+  }
+
+  const password = generateSecret(config.environment.passwordLength)
+  await createSchemaWithName(schema, password)
+
+  return buildConnectionInfo(schema, password)
+}
+
+export async function ensureOwnedEnvironment(userId: string, schema: string) {
+  const config = getAppConfig()
+
+  if (!isOwnedSchema(schema, userId, config.environment.prefix)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: '不能操作其他用户的环境'
+    })
+  }
+
+  const environments = await listUserEnvironments(userId)
+  const environment = environments.find((item: UserEnvironment) => item.schema === schema)
+
+  if (!environment) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: '环境不存在'
+    })
+  }
+
+  return environment
+}
+
+export async function deleteEnvironment(schema: string) {
+  await withAdminConnection(async (connection) => {
+    await connection.execute(`DROP USER ${schema} CASCADE`)
+    await connection.commit()
+  })
+}
+
+export async function resetEnvironmentPassword(schema: string) {
+  const config = getAppConfig()
+  const password = generateSecret(config.environment.passwordLength)
+
+  await withAdminConnection(async (connection) => {
+    await connection.execute(`ALTER USER ${schema} IDENTIFIED BY "${escapeOraclePassword(password)}" ACCOUNT UNLOCK`)
+    await connection.commit()
+  })
+
+  return buildConnectionInfo(schema, password)
+}
+
+export async function recreateEnvironment(schema: string) {
+  await deleteEnvironment(schema)
+  const config = getAppConfig()
+  const password = generateSecret(config.environment.passwordLength)
+  await createSchemaWithName(schema, password)
+
+  return buildConnectionInfo(schema, password)
+}

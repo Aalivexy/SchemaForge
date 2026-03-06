@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: "Avenir Next", "Segoe UI", "PingFang SC", sans-serif;
+
+  --color-amber-50: #fff9eb;
+  --color-amber-100: #ffefc2;
+  --color-amber-200: #ffe194;
+  --color-amber-300: #ffcf52;
+  --color-amber-400: #ffbb1f;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #8f3b11;
+  --color-amber-900: #752f12;
+  --color-amber-950: #431407;
+}
+
+html,
+body,
+#__nuxt {
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(245, 158, 11, 0.18), transparent 32%),
+    radial-gradient(circle at top right, rgba(15, 23, 42, 0.1), transparent 26%),
+    linear-gradient(180deg, #fffaf0 0%, #f8fafc 100%);
+  color: #0f172a;
+}
