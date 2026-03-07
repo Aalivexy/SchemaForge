@@ -1,10 +1,10 @@
-import { defineConfig } from 'drizzle-kit'
+import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
-  dialect: 'sqlite',
-  schema: './server/database/schema.ts',
-  out: './drizzle',
+  dialect: "sqlite",
+  schema: "./server/database/schema.ts",
+  out: "./drizzle",
   dbCredentials: {
-    url: process.env.DB_PATH ?? './data/schemaforge.db'
-  }
-})
+    url: process.env.DB_PATH ?? "./data/schemaforge.db",
+  },
+});

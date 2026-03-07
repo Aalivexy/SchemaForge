@@ -1,132 +1,126 @@
 <script setup lang="ts">
-const { login, refreshAuthState } = useAuthState()
+const { login, refreshAuthState } = useAuthState();
 
-const existingUser = await refreshAuthState()
+const existingUser = await refreshAuthState();
 
 if (existingUser) {
-  await navigateTo(existingUser.role === 'admin' ? '/admin/users' : '/envs')
+  await navigateTo(existingUser.role === "admin" ? "/admin/users" : "/envs");
 }
 
 const form = reactive({
-  id: '',
-  password: ''
-})
+  id: "",
+  password: "",
+});
 
-const pending = ref(false)
-const errorMessage = ref('')
-const rememberPassword = ref(false)
+const pending = ref(false);
+const errorMessage = ref("");
+const rememberPassword = ref(false);
 
-const LOGIN_STORAGE_KEY = 'schemaforge:login'
+const LOGIN_STORAGE_KEY = "schemaforge:login";
 
 onMounted(() => {
-  const raw = localStorage.getItem(LOGIN_STORAGE_KEY)
+  const raw = localStorage.getItem(LOGIN_STORAGE_KEY);
 
   if (!raw) {
-    return
+    return;
   }
 
   try {
-    const saved = JSON.parse(raw) as { id?: string, password?: string, rememberPassword?: boolean }
+    const saved = JSON.parse(raw) as { id?: string; password?: string; rememberPassword?: boolean };
 
     if (saved.rememberPassword) {
-      form.id = saved.id ?? ''
-      form.password = saved.password ?? ''
-      rememberPassword.value = true
+      form.id = saved.id ?? "";
+      form.password = saved.password ?? "";
+      rememberPassword.value = true;
     }
   } catch {
-    localStorage.removeItem(LOGIN_STORAGE_KEY)
+    localStorage.removeItem(LOGIN_STORAGE_KEY);
   }
-})
+});
 
 async function submit() {
-  pending.value = true
-  errorMessage.value = ''
+  pending.value = true;
+  errorMessage.value = "";
 
   try {
     const sessionUser = await login({
       id: form.id.trim(),
-      password: form.password
-    })
+      password: form.password,
+    });
 
     if (rememberPassword.value) {
-      localStorage.setItem(LOGIN_STORAGE_KEY, JSON.stringify({
-        id: form.id.trim(),
-        password: form.password,
-        rememberPassword: true
-      }))
+      localStorage.setItem(
+        LOGIN_STORAGE_KEY,
+        JSON.stringify({
+          id: form.id.trim(),
+          password: form.password,
+          rememberPassword: true,
+        }),
+      );
     } else {
-      localStorage.removeItem(LOGIN_STORAGE_KEY)
+      localStorage.removeItem(LOGIN_STORAGE_KEY);
     }
 
-    await navigateTo(sessionUser.role === 'admin' ? '/admin/users' : '/envs')
+    await navigateTo(sessionUser.role === "admin" ? "/admin/users" : "/envs");
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : '登录失败'
+    errorMessage.value = error instanceof Error ? error.message : "登录失败";
   } finally {
-    pending.value = false
+    pending.value = false;
   }
 }
 </script>
 
 <template>
   <div class="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-10 sm:px-6">
-    <form
-      class="w-full"
-      @submit.prevent="submit"
-    >
+    <form class="w-full" @submit.prevent="submit">
       <UCard>
         <template #header>
           <div class="space-y-5">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <UIcon
-                    name="i-simple-icons-nuxt"
-                    class="h-4 w-4"
-                  />
+                <div
+                  class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary"
+                >
+                  <UIcon name="i-simple-icons-nuxt" class="h-4 w-4" />
                 </div>
 
                 <div>
-                  <p class="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                    SchemaForge
-                  </p>
+                  <p class="text-base font-semibold text-zinc-950 dark:text-zinc-50">SchemaForge</p>
                   <p class="text-sm text-zinc-500 dark:text-zinc-400">
                     Oracle XE 11g 实验环境管理平台
                   </p>
                 </div>
               </div>
 
-              <UColorModeButton
-                color="neutral"
-                variant="ghost"
-              />
+              <UColorModeButton color="neutral" variant="ghost" />
             </div>
 
             <div>
-              <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                登录
-              </p>
-              <h2 class="mt-1 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
-                进入平台
-              </h2>
+              <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">登录</p>
+              <h2 class="mt-1 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">进入平台</h2>
             </div>
           </div>
         </template>
 
         <div class="space-y-5">
           <div>
-            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">学号 / ID</label>
+            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+              >学号 / ID</label
+            >
             <UInput
               v-model="form.id"
               size="lg"
               icon="i-lucide-user-round"
               autocomplete="username"
-              placeholder="例如 abc123"
+              placeholder="请输入学号或ID"
               class="w-full"
             />
           </div>
 
           <div>
-            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">平台密码</label>
+            <label class="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+              >平台密码</label
+            >
             <UInput
               v-model="form.password"
               size="lg"
@@ -138,10 +132,7 @@ async function submit() {
             />
           </div>
 
-          <UCheckbox
-            v-model="rememberPassword"
-            label="记住密码"
-          />
+          <UCheckbox v-model="rememberPassword" label="记住密码" />
 
           <UAlert
             v-if="errorMessage"

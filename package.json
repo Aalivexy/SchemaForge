@@ -10,7 +10,9 @@
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
     "lint": "eslint .",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.95",
@@ -31,14 +33,15 @@
     "@types/oracledb": "^6.10.1",
     "drizzle-kit": "^0.31.9",
     "eslint": "^10.0.2",
+    "oxfmt": "^0.36.0",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.2.5"
   },
+  "packageManager": "pnpm@10.30.3",
   "pnpm": {
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "oracledb"
     ]
-  },
-  "packageManager": "pnpm@10.30.3"
+  }
 }
