@@ -5,10 +5,6 @@ export default defineNuxtConfig({
     '@nuxt/ui'
   ],
 
-  ui: {
-    fonts: false
-  },
-
   devtools: {
     enabled: true
   },
@@ -18,6 +14,10 @@ export default defineNuxtConfig({
   colorMode: {
     preference: 'system',
     classSuffix: ''
+  },
+
+  ui: {
+    fonts: false
   },
 
   runtimeConfig: {
