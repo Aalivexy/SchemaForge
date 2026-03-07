@@ -22,7 +22,7 @@ main:
           script: |
             echo "📦 处理 alpine 镜像..."
             IMAGE="alpine:3"
-            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${IMAGE}"
+            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/alpine:3"
             if docker pull "$TARGET_CNB_IMAGE" >/dev/null 2>&1; then
               echo "[CACHE HIT] Pulled from CNB: $TARGET_CNB_IMAGE"
               docker tag "$TARGET_CNB_IMAGE" "$IMAGE" || true
@@ -35,7 +35,7 @@ main:
           script: |
             echo "📦 处理 oracle-xe 镜像..."
             IMAGE="gvenzl/oracle-xe:11"
-            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${IMAGE}"
+            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/oracle-xe:11"
             if docker pull "$TARGET_CNB_IMAGE" >/dev/null 2>&1; then
               echo "[CACHE HIT] Pulled from CNB: $TARGET_CNB_IMAGE"
               docker tag "$TARGET_CNB_IMAGE" "$IMAGE" || true
