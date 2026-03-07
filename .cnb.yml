@@ -18,19 +18,6 @@ main:
             echo "🚀 推送 schemaforge 镜像..."
             docker push ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:latest
 
-        - name: pull & tag alpine
-          script: |
-            echo "📦 处理 alpine 镜像..."
-            IMAGE="alpine:3"
-            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/alpine:3"
-            if docker pull "$TARGET_CNB_IMAGE" >/dev/null 2>&1; then
-              echo "[CACHE HIT] Pulled from CNB: $TARGET_CNB_IMAGE"
-              docker tag "$TARGET_CNB_IMAGE" "$IMAGE" || true
-            fi
-            docker pull $IMAGE
-            docker tag $IMAGE $TARGET_CNB_IMAGE
-            docker push $TARGET_CNB_IMAGE
-
         - name: pull & tag oracle-xe
           script: |
             echo "📦 处理 oracle-xe 镜像..."

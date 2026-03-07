@@ -1,25 +1,14 @@
 services:
-  oracle-data-init:
-    image: alpine:3
-    container_name: oracle-data-init
-    command: ["sh", "-c", "mkdir -p /data && chown -R 1000:1000 /data"]
-    volumes:
-      - ./data/oracle:/data
-    restart: "no"
-
   oracle-xe-11g:
     image: gvenzl/oracle-xe:11
     container_name: oracle-xe-11g
     restart: unless-stopped
-    depends_on:
-      oracle-data-init:
-        condition: service_completed_successfully
     ports:
       - "1521:1521"
     environment:
       ORACLE_PASSWORD: ${ORA_PASS:?ORA_PASS is required}
     volumes:
-      - ./data/oracle:/u01/app/oracle/oradata
+      - oracle-data:/u01/app/oracle/oradata
     healthcheck:
       test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -s system/$$ORACLE_PASSWORD@//localhost:1521/XE | grep -q 1"]
       interval: 30s
@@ -54,3 +43,6 @@ services:
       - "${APP_PORT:-3000}:${APP_PORT:-3000}"
     volumes:
       - ./data/app:/data
+
+volumes:
+  oracle-data:

@@ -1,5 +1,7 @@
 # 1. 平台基础配置
 
+如果使用 [deploy/.env.example](../deploy/.env.example) 对应的预构建镜像部署版 Compose，则只需要填写部署目录中保留的变量；像 `ORA_HOST`、`ORA_PORT`、`ORA_SERVICE`、`ORA_USER`、`DB_PATH` 这类容器内部固定值不需要再配置。
+
 用于运行 SchemaForge 本身。
 
 ```
@@ -155,6 +157,7 @@ CSV_IMPORT_MAX_ROWS=2000
 
 Docker Compose 默认方案：
 
+* `oracle-xe-11g` 使用 Docker named volume `oracle-data` 持久化 Oracle 数据目录
 * 应用镜像会从 `ghcr.io/oracle/oraclelinux9-instantclient:19` 拷贝 Instant Client
 * 容器内默认路径为 `/opt/oracle/instantclient`
 * 如需改为自定义库目录，可覆盖 `ORA_CLIENT_LIB_DIR`

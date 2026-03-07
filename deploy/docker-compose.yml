@@ -1,0 +1,68 @@
+name: schemaforge-deploy
+
+services:
+  oracle-xe-11g:
+    image: docker.cnb.cool/aalivexy/schemaforge/oracle-xe:11
+    restart: unless-stopped
+    ports:
+      - "${ORA_PUB_PORT:-1521}:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORA_PASS:?ORA_PASS is required}
+    volumes:
+      - oracle-data:/u01/app/oracle/oradata
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "echo 'select 1 from dual;' | sqlplus -s system/$$ORACLE_PASSWORD@//localhost:1521/XE | grep -q 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  schemaforge:
+    image: docker.cnb.cool/aalivexy/schemaforge:latest
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      oracle-xe-11g:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:${APP_PORT:-3000}"
+    environment:
+      APP_PORT: ${APP_PORT:-3000}
+      APP_URL: ${APP_URL:?APP_URL is required}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      INIT_ADMIN_ID: ${INIT_ADMIN_ID:-admin}
+      INIT_ADMIN_PASS: ${INIT_ADMIN_PASS:?INIT_ADMIN_PASS is required}
+      DB_PATH: /data/schemaforge.db
+      ORA_HOST: oracle-xe-11g
+      ORA_PORT: 1521
+      ORA_SERVICE: XE
+      ORA_USER: system
+      ORA_PASS: ${ORA_PASS:?ORA_PASS is required}
+      ORA_PUB_HOST: ${ORA_PUB_HOST:?ORA_PUB_HOST is required}
+      ORA_PUB_PORT: ${ORA_PUB_PORT:-1521}
+      ORA_PUB_SERVICE: ${ORA_PUB_SERVICE:-XE}
+      ORA_TABLESPACE: ${ORA_TABLESPACE:-USERS}
+      ORA_TEMP_TABLESPACE: ${ORA_TEMP_TABLESPACE:-TEMP}
+      ORA_CLIENT_LIB_DIR: /opt/oracle/instantclient
+      LD_LIBRARY_PATH: /opt/oracle/instantclient
+      AUTH_LOGIN_MAX_ATTEMPTS: ${AUTH_LOGIN_MAX_ATTEMPTS:-5}
+      AUTH_LOGIN_WINDOW_MS: ${AUTH_LOGIN_WINDOW_MS:-600000}
+      CSV_IMPORT_MAX_BYTES: ${CSV_IMPORT_MAX_BYTES:-1048576}
+      CSV_IMPORT_MAX_ROWS: ${CSV_IMPORT_MAX_ROWS:-2000}
+      ENV_PREFIX: ${ENV_PREFIX:-S}
+      ENV_MAX_PER_USER: ${ENV_MAX_PER_USER:-4}
+      ENV_QUOTA_MB: ${ENV_QUOTA_MB:-50}
+      ENV_PASS_LEN: ${ENV_PASS_LEN:-12}
+      ENV_SUFFIX_LEN: ${ENV_SUFFIX_LEN:-4}
+      NITRO_HOST: 0.0.0.0
+      NITRO_PORT: ${APP_PORT:-3000}
+    volumes:
+      - app-data:/data
+
+volumes:
+  oracle-data:
+  app-data:

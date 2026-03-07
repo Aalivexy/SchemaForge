@@ -57,7 +57,7 @@ pnpm dev
 
 其中：
 
-- `oracle-data-init` 会在 Oracle 启动前把 `./data/oracle` 修正为 `1000:1000`
+- `oracle-xe-11g` 使用 Docker named volume `oracle-data` 持久化 `/u01/app/oracle/oradata`
 - `schemaforge` 以 `uid 1000` 运行
 - `schemaforge` 容器内的 SQLite 固定写入 `/data/schemaforge.db`，对应宿主机 `./data/app/schemaforge.db`
 - 应用镜像会从 `ghcr.io/oracle/oraclelinux9-instantclient:19` 拷贝 Oracle Instant Client，并在镜像内配置 `ldconfig`
@@ -65,3 +65,5 @@ pnpm dev
 - 登录接口默认启用基础限速，CSV 导入默认限制为 `1MB / 2000` 行，可通过环境变量调整
 
 首次部署前请先根据 [docs/env.md](./docs/env.md) 配置 `.env`。构建应用镜像时需要能拉取 `ghcr.io/oracle/oraclelinux9-instantclient:19`。
+
+如果要使用预构建镜像部署版 Compose，请看 [deploy/README.md](./deploy/README.md)。
