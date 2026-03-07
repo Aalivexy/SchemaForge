@@ -1,6 +1,6 @@
 services:
   oracle-data-init:
-    image: alpine:3.21
+    image: alpine:3
     container_name: oracle-data-init
     command: ["sh", "-c", "mkdir -p /data && chown -R 1000:1000 /data"]
     volumes:

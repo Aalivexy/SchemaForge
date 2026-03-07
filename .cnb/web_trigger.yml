@@ -1,0 +1,5 @@
+branch:
+  - buttons:
+      - name: Build
+        description: Build Docker Images
+        event: web_trigger_build

@@ -1,0 +1,45 @@
+main:
+  web_trigger_build:
+    - services:
+        - docker
+      stages:
+        - name: docker login
+          script: |
+            echo "🔑 登录 CNB Docker 制品库..."
+            docker login -u ${CNB_TOKEN_USER_NAME} -p "${CNB_TOKEN}" ${CNB_DOCKER_REGISTRY}
+
+        - name: docker build schemaforge
+          script: |
+            echo "✨ 开始构建 schemaforge 镜像..."
+            docker build -t ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:latest .
+
+        - name: docker push schemaforge
+          script: |
+            echo "🚀 推送 schemaforge 镜像..."
+            docker push ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:latest
+
+        - name: pull & tag alpine
+          script: |
+            echo "📦 处理 alpine 镜像..."
+            IMAGE="alpine:3"
+            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${IMAGE}"
+            if docker pull "$TARGET_CNB_IMAGE" >/dev/null 2>&1; then
+              echo "[CACHE HIT] Pulled from CNB: $TARGET_CNB_IMAGE"
+              docker tag "$TARGET_CNB_IMAGE" "$IMAGE" || true
+            fi
+            docker pull $IMAGE
+            docker tag $IMAGE $TARGET_CNB_IMAGE
+            docker push $TARGET_CNB_IMAGE
+
+        - name: pull & tag oracle-xe
+          script: |
+            echo "📦 处理 oracle-xe 镜像..."
+            IMAGE="gvenzl/oracle-xe:11"
+            TARGET_CNB_IMAGE="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}/${IMAGE}"
+            if docker pull "$TARGET_CNB_IMAGE" >/dev/null 2>&1; then
+              echo "[CACHE HIT] Pulled from CNB: $TARGET_CNB_IMAGE"
+              docker tag "$TARGET_CNB_IMAGE" "$IMAGE" || true
+            fi
+            docker pull $IMAGE
+            docker tag $IMAGE $TARGET_CNB_IMAGE
+            docker push $TARGET_CNB_IMAGE
