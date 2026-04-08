@@ -21,7 +21,7 @@
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",
     "csv-parse": "^6.1.0",
-    "drizzle-orm": "^0.45.1",
+    "drizzle-orm": "^0.45.2",
     "nuxt": "^4.3.1",
     "oracledb": "^6.10.0",
     "tailwindcss": "^4.2.1",
