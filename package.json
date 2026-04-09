@@ -15,27 +15,27 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.96",
-    "@iconify-json/simple-icons": "^1.2.72",
-    "@nuxt/ui": "^4.5.1",
+    "@iconify-json/lucide": "^1.2.101",
+    "@iconify-json/simple-icons": "^1.2.77",
+    "@nuxt/ui": "^4.6.1",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^12.6.2",
-    "csv-parse": "^6.1.0",
-    "drizzle-orm": "^0.45.1",
-    "nuxt": "^4.3.1",
+    "better-sqlite3": "^12.8.0",
+    "csv-parse": "^6.2.1",
+    "drizzle-orm": "^0.45.2",
+    "nuxt": "^4.4.2",
     "oracledb": "^6.10.0",
-    "tailwindcss": "^4.2.1",
+    "tailwindcss": "^4.2.2",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.15.2",
     "@types/better-sqlite3": "^7.6.13",
-    "@types/oracledb": "^6.10.1",
-    "drizzle-kit": "^0.31.9",
-    "eslint": "^10.0.3",
-    "oxfmt": "^0.36.0",
-    "typescript": "^5.9.3",
-    "vue-tsc": "^3.2.5"
+    "@types/oracledb": "^6.10.2",
+    "drizzle-kit": "^0.31.10",
+    "eslint": "^10.2.0",
+    "oxfmt": "^0.44.0",
+    "typescript": "^6.0.2",
+    "vue-tsc": "^3.2.6"
   },
   "packageManager": "pnpm@10.30.3",
   "pnpm": {
