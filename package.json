@@ -22,7 +22,7 @@
     "better-sqlite3": "^12.8.0",
     "csv-parse": "^6.2.1",
     "drizzle-orm": "^0.45.2",
-    "nuxt": "^4.4.2",
+    "nuxt": "^4.4.6",
     "oracledb": "^6.10.0",
     "tailwindcss": "^4.2.2",
     "zod": "^4.3.6"
