@@ -11,7 +11,7 @@ function stringifyError(error: unknown) {
     };
   }
 
-  let message = "Unknown error";
+  let message: string;
 
   if (typeof error === "string") {
     message = error;
